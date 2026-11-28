@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  PanchangKit - Watch Face Format v1 (Wear OS 4+), 450x450 round AMOLED.
+
+  Layout
+    top     LONG_TEXT slot     masa + "till HH:MM" (title), paksha + tithi (text)
+    centre  digital clock + weekday / date
+    bottom  SHORT_TEXT slot (left) and RANGED_VALUE slot (right, fortnight progress ring)
+
+  All three slots default to PanchangKit's complication source and fall back to a
+  system source if the wear app is not installed. Ambient mode keeps the clock and
+  the tithi line only, in outline-weight greys, so lit pixels stay under ~5 %.
+-->
+<WatchFace width="450" height="450">
+    <Metadata key="CLOCK_TYPE" value="DIGITAL" />
+    <Metadata key="PREVIEW_TIME" value="10:08:32" />
+
+    <Scene backgroundColor="#FF000000">
+
+        <!-- ========== Top: masa / tithi (LONG_TEXT) ========== -->
+        <ComplicationSlot
+            x="65" y="62" width="320" height="92"
+            slotId="0" name="panchang" displayName="slot_panchang"
+            supportedTypes="LONG_TEXT SHORT_TEXT EMPTY" isCustomizable="TRUE">
+            <DefaultProviderPolicy
+                defaultSystemProvider="DAY_AND_DATE" defaultSystemProviderType="SHORT_TEXT"
+                primaryProvider="com.nareshagarwal.panchangkit/com.nareshagarwal.panchangkit.wear.PanchangComplicationService"
+                primaryProviderType="LONG_TEXT" />
+            <BoundingRoundBox x="0" y="0" width="320" height="92" cornerRadius="24" outlinePadding="4" />
+            <Complication type="LONG_TEXT">
+                <PartText x="0" y="2" width="320" height="34">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="24" color="#FFFFB74D">
+                            <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+                <PartText x="0" y="38" width="320" height="50">
+                    <Variant mode="AMBIENT" target="alpha" value="170" />
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="38" weight="MEDIUM" color="#FFFFFFFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+            <Complication type="SHORT_TEXT">
+                <PartText x="0" y="2" width="320" height="34">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="24" color="#FFFFB74D">
+                            <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+                <PartText x="0" y="38" width="320" height="50">
+                    <Variant mode="AMBIENT" target="alpha" value="170" />
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="38" weight="MEDIUM" color="#FFFFFFFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+
+        <!-- ========== Centre: time ========== -->
+        <DigitalClock x="45" y="160" width="360" height="112">
+            <!-- Interactive: solid white. -->
+            <TimeText x="0" y="0" width="360" height="112" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Font family="SYNC_TO_DEVICE" size="112" weight="SEMI_BOLD" color="#FFFFFFFF" />
+            </TimeText>
+            <!-- Ambient: thin grey, hidden while interactive. -->
+            <TimeText x="0" y="0" width="360" height="112" format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" alpha="0">
+                <Variant mode="AMBIENT" target="alpha" value="255" />
+                <Font family="SYNC_TO_DEVICE" size="112" weight="THIN" color="#FFBDBDBD" />
+            </TimeText>
+        </DigitalClock>
+
+        <!-- Weekday and Gregorian date -->
+        <PartText x="75" y="272" width="300" height="34">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="CENTER">
+                <Font family="SYNC_TO_DEVICE" size="24" color="#FF9E9E9E">
+                    <Template>%s %s %s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY]" /><Parameter expression="[MONTH_S]" /></Template>
+                </Font>
+            </Text>
+        </PartText>
+
+        <!-- ========== Bottom left: SHORT_TEXT ========== -->
+        <ComplicationSlot
+            x="112" y="314" width="96" height="96"
+            slotId="1" name="left" displayName="slot_left"
+            supportedTypes="SHORT_TEXT EMPTY" isCustomizable="TRUE">
+            <DefaultProviderPolicy
+                defaultSystemProvider="SUNRISE_SUNSET" defaultSystemProviderType="SHORT_TEXT"
+                primaryProvider="com.nareshagarwal.panchangkit/com.nareshagarwal.panchangkit.wear.PanchangComplicationService"
+                primaryProviderType="SHORT_TEXT" />
+            <BoundingOval x="0" y="0" width="96" height="96" outlinePadding="4" />
+            <Complication type="SHORT_TEXT">
+                <PartDraw x="0" y="0" width="96" height="96">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Ellipse x="3" y="3" width="90" height="90">
+                        <Stroke color="#FF424242" thickness="3" />
+                    </Ellipse>
+                </PartDraw>
+                <PartText x="8" y="22" width="80" height="34">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="28" weight="MEDIUM" color="#FFFFFFFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+                <PartText x="12" y="54" width="72" height="24">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="16" color="#FFFFB74D">
+                            <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+
+        <!-- ========== Bottom right: RANGED_VALUE (fortnight ring) ========== -->
+        <ComplicationSlot
+            x="242" y="314" width="96" height="96"
+            slotId="2" name="right" displayName="slot_right"
+            supportedTypes="RANGED_VALUE SHORT_TEXT EMPTY" isCustomizable="TRUE">
+            <DefaultProviderPolicy
+                defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="RANGED_VALUE"
+                primaryProvider="com.nareshagarwal.panchangkit/com.nareshagarwal.panchangkit.wear.PanchangComplicationService"
+                primaryProviderType="RANGED_VALUE" />
+            <BoundingOval x="0" y="0" width="96" height="96" outlinePadding="4" />
+            <Complication type="RANGED_VALUE">
+                <PartDraw x="0" y="0" width="96" height="96">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Arc centerX="48" centerY="48" width="88" height="88" startAngle="0" endAngle="360">
+                        <Stroke color="#FF424242" thickness="6" />
+                    </Arc>
+                    <Arc centerX="48" centerY="48" width="88" height="88" startAngle="0" endAngle="360">
+                        <Transform target="endAngle"
+                            value="clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1) * 360" />
+                        <Stroke color="#FFFFB74D" thickness="6" cap="ROUND" />
+                    </Arc>
+                </PartDraw>
+                <PartText x="14" y="30" width="68" height="36">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="24" weight="MEDIUM" color="#FFFFFFFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+            <Complication type="SHORT_TEXT">
+                <PartDraw x="0" y="0" width="96" height="96">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Ellipse x="3" y="3" width="90" height="90">
+                        <Stroke color="#FF424242" thickness="3" />
+                    </Ellipse>
+                </PartDraw>
+                <PartText x="8" y="30" width="80" height="36">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="28" weight="MEDIUM" color="#FFFFFFFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+    </Scene>
+</WatchFace>

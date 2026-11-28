@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_face_name">Panchang</string>
+    <string name="slot_panchang">Tithi and month</string>
+    <string name="slot_left">Left</string>
+    <string name="slot_right">Right</string>
+</resources>
