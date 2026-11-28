@@ -101,13 +101,34 @@ private struct TodaySummary: View {
                     Text(context.date, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).year())
                     Label("\(span.moonPhase.name), \(Int((PanchangEngine.moonIllumination(at: context.date) * 100).rounded()))% lit",
                           systemImage: span.moonPhase.symbolName)
-                    Text("\(PanchangEngine.nakshatraName(day.nakshatra, config.language)) · sunrise \(day.sunrise, format: .dateTime.hour().minute()) · sunset \(day.sunset, format: .dateTime.hour().minute())")
-                        .font(.footnote).foregroundStyle(.secondary)
+                    Group {
+                        Text("\(PanchangEngine.nakshatraName(day.nakshatra, config.language)) till \(day.nakshatraEndsAt, format: .dateTime.hour().minute())")
+                        Text("Sunrise \(day.sunrise, format: .dateTime.hour().minute()) · Sunset \(day.sunset, format: .dateTime.hour().minute())")
+                        Text("Rahu Kalam \(day.rahuKalam.start, format: .dateTime.hour().minute())–\(day.rahuKalam.end, format: .dateTime.hour().minute())")
+                    }
+                    .font(.footnote).foregroundStyle(.secondary)
+                    let tags = Self.tags(for: day, language: config.language)
+                    if !tags.isEmpty {
+                        Text(tags.joined(separator: " · ")).font(.footnote.weight(.semibold))
+                    }
                 }
             } else {
                 Text("The Sun doesn't rise or set here today, so there is no sunrise panchang.")
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    /// Vrat days and unusual tithis for the panchang day.
+    private static func tags(for day: PanchangDay, language: PanchangLanguage) -> [String] {
+        var tags: [String] = []
+        if day.flags.contains(.ekadashi) { tags.append("Ekadashi") }
+        if day.flags.contains(.pradosh) { tags.append("Pradosh") }
+        if day.flags.contains(.sankashti) { tags.append("Sankashti Chaturthi") }
+        if day.flags.contains(.purnima) { tags.append("Purnima") }
+        if day.flags.contains(.amavasya) { tags.append("Amavasya") }
+        if let kshaya = day.kshayaTithi { tags.append("Kshaya: \(PanchangEngine.tithiName(kshaya, language))") }
+        if day.isVriddhiTithi { tags.append("Vriddhi tithi") }
+        return tags
     }
 }

@@ -21,4 +21,4 @@ Store form answers that follow from that policy:
 - **Google Play, Data safety:** no data collected, no data shared.
 
 Still needed before submission and not in this repository: screenshots from real devices or
-simulators (phone and watch), and the listing text.
+simulators (phone and watch). Draft listing text is in [`LISTING.md`](LISTING.md).
