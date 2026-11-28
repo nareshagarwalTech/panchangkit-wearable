@@ -14,6 +14,8 @@ final class PanchangEngineTests: XCTestCase {
         XCTAssertEqual(day.masa, 11)
         XCTAssertFalse(day.isAdhikaMasa)
         XCTAssertTrue(day.flags.contains(.purnima))
+        XCTAssertEqual(day.moonPhase, .full)
+        XCTAssertGreaterThanOrEqual(day.moonIlluminationPercent, 99)
         // Swiss Ephemeris reference values, +-2 minutes.
         XCTAssertEqual(day.sunrise.timeIntervalSince1970, 1_741_914_125, accuracy: 120)
         XCTAssertEqual(day.tithiEndsAt.timeIntervalSince1970, 1_741_935_281, accuracy: 120)
@@ -43,6 +45,18 @@ final class PanchangEngineTests: XCTestCase {
             XCTAssertEqual(b.start, a.end.addingTimeInterval(1))
             XCTAssertEqual(b.tithi, a.tithi % 30 + 1)
         }
+    }
+
+    func testMoonPhase() {
+        XCTAssertEqual(PanchangEngine.moonPhase(forTithi: 15), .full)
+        XCTAssertEqual(PanchangEngine.moonPhase(forTithi: 30), .new)
+        XCTAssertEqual(PanchangEngine.moonPhase(forTithi: 8), .firstQuarter)
+        XCTAssertEqual(PanchangEngine.moonPhase(forTithi: 23), .lastQuarter)
+        XCTAssertEqual(PanchangEngine.moonPhase(at: utc("2025-03-22T11:29:00Z")), .lastQuarter)
+        XCTAssertEqual(PanchangEngine.moonIllumination(at: utc("2025-03-06T16:32:00Z")), 0.5, accuracy: 0.01)
+        XCTAssertGreaterThan(PanchangEngine.moonIllumination(at: utc("2025-03-14T06:54:39Z")), 0.998)
+        XCTAssertEqual(TithiSpan(tithi: 11, start: .now, end: .now).moonPhase, .waxingGibbous)
+        XCTAssertEqual(MoonPhase.full.symbolName, "moonphase.full.moon")
     }
 
     func testNamesAndSchedules() {

@@ -56,6 +56,7 @@ void pk_moon_position(double T, double *lon_deg, double *lat_deg, double *dist_k
 double pk_lahiri_mean(double T);
 double pk_moon_altitude_excess(const panchang_config_t *cfg, double t);
 double pk_moonrise(const panchang_config_t *cfg, int64_t local_day); /* 0 if none */
+double pk_moon_illumination(double t);                                /* 0..1 */
 
 /* panchang.c */
 double pk_elongation(double t);

@@ -16,9 +16,11 @@ struct PanchangEntry: TimelineEntry {
 }
 
 /// Builds a timeline whose entries start at the exact instants the display must change:
-/// every tithi transition, and every sunrise (the panchang day, and with it the masa line
-/// and vrat tags, turns over at sunrise). Between those instants nothing on the
-/// complication moves, so WidgetKit never has to wake the extension.
+/// every tithi transition (which also changes the moon-phase symbol), every sunrise (the
+/// panchang day, and with it the masa line and vrat tags, turns over at sunrise), and every
+/// local midnight (the Gregorian date and year shown on the rectangular family). Between
+/// those instants nothing on the complication moves, so WidgetKit never has to wake the
+/// extension.
 struct PanchangTimelineProvider: TimelineProvider {
     private static let horizon: TimeInterval = 48 * 3600
 
@@ -40,7 +42,8 @@ struct PanchangTimelineProvider: TimelineProvider {
         completion(Timeline(entries: entries, policy: .after(refresh)))
     }
 
-    /// `from`, then every tithi end and sunrise inside the horizon, ascending and de-duplicated.
+    /// `from`, then every tithi end, sunrise and local midnight inside the horizon, ascending
+    /// and de-duplicated.
     static func boundaries(from: Date, config: PanchangConfig) -> [Date] {
         let limit = from.addingTimeInterval(horizon)
         var instants: Set<Date> = [from]
@@ -52,6 +55,10 @@ struct PanchangTimelineProvider: TimelineProvider {
             let probe = from.addingTimeInterval(Double(dayOffset) * 86_400)
             if let sunrise = PanchangEngine.day(for: probe, config: config)?.sunrise, sunrise > from, sunrise < limit {
                 instants.insert(sunrise)
+            }
+            let midnight = Calendar.current.startOfDay(for: probe)
+            if midnight > from, midnight < limit {
+                instants.insert(midnight)
             }
         }
         return instants.sorted()

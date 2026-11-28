@@ -23,6 +23,7 @@ pkble_now_t now;
 if (pkble_now(payload, rtc_days_since_1970_local(), rtc_minute_of_day(), &now) == PKBLE_OK) {
     draw_tithi(now.paksha, now.tithi_in_paksha);   /* e.g. "Shukla 11" */
     draw_masa(now.masa, now.flags & PKBLE_FLAG_ADHIKA);
+    draw_moon(now.moon_phase, now.moon_illum_pct); /* 0 = new .. 4 = full .. 7 = waning crescent */
     if (now.in_rahu_kalam) draw_rahu_badge();
 } else {
     draw_sync_needed();

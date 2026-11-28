@@ -19,13 +19,19 @@ public final class JniSmokeTest {
         // Holi 2025-03-14, New Delhi, 12:00 IST.
         long noon = 1741890600L + 43200L;
         long[] d = PanchangNative.nativeComputeDay(lat, lon, ist, 1, noon);
-        check(d != null && d.length == 28, "computeDay returns 28 fields");
+        check(d != null && d.length == 30, "computeDay returns 30 fields");
         check(d[0] == 2025 && d[1] == 3 && d[2] == 14 && d[3] == 5, "civil date + weekday");
         check(d[9] == 15 && d[10] == 0 && d[11] == 15, "Purnima, Shukla, 15th of paksha");
         check(Math.abs(d[5] - 1741914125L) <= 120, "sunrise within 2 min of reference");
         check(Math.abs(d[12] - 1741935281L) <= 120, "tithi end within 2 min of reference");
         check(d[19] == 11 && d[22] == 0, "Phalguna, not adhika");
         check((d[27] & 0x08) != 0, "PURNIMA flag");
+        check(d[28] == 4 && d[29] >= 99, "full moon at sunrise: phase 4, >= 99% lit");
+        check(PanchangNative.nativeMoonPhaseForTithi(15) == 4 && PanchangNative.nativeMoonPhaseForTithi(30) == 0
+              && PanchangNative.nativeMoonPhaseForTithi(8) == 2 && PanchangNative.nativeMoonPhaseForTithi(99) == 0,
+              "tithi -> moon phase");
+        check(PanchangNative.nativeMoonPhaseAt(1741935279L) == 4, "phase at the 2025-03-14 full moon");
+        check(PanchangNative.nativeMoonIllumination(1741935279L) > 0.998, "illumination at full moon");
 
         long[] t = PanchangNative.nativeTithiAt(d[5] + 5);
         check(t.length == 2 && t[0] == d[9] && Math.abs(t[1] - d[12]) <= 1, "tithiAt agrees with computeDay");

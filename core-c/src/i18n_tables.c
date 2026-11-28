@@ -84,6 +84,10 @@ static const char *const PK_NAKSHATRA[PANCHANG_LANG_COUNT][27] = {
      "ಪೂರ್ವಾಷಾಢ", "ಉತ್ತರಾಷಾಢ", "ಶ್ರವಣ", "ಧನಿಷ್ಠ", "ಶತಭಿಷ", "ಪೂರ್ವಾಭಾದ್ರ", "ಉತ್ತರಾಭಾದ್ರ",
      "ರೇವತಿ"}};
 
+static const char *const PK_MOON_PHASE[PANCHANG_MOON_PHASE_COUNT] = {
+    "New Moon",  "Waxing Crescent", "First Quarter", "Waxing Gibbous",
+    "Full Moon", "Waning Gibbous",  "Last Quarter",  "Waning Crescent"};
+
 static bool lang_ok(panchang_lang_t lang)
 {
     return (int)lang >= 0 && (int)lang < (int)PANCHANG_LANG_COUNT;
@@ -124,4 +128,9 @@ const char *panchang_nakshatra_name(panchang_lang_t lang, uint8_t nakshatra)
 {
     return (lang_ok(lang) && nakshatra >= 1 && nakshatra <= 27) ? PK_NAKSHATRA[lang][nakshatra - 1]
                                                                  : "";
+}
+
+const char *panchang_moon_phase_name(uint8_t phase)
+{
+    return phase < PANCHANG_MOON_PHASE_COUNT ? PK_MOON_PHASE[phase] : "";
 }

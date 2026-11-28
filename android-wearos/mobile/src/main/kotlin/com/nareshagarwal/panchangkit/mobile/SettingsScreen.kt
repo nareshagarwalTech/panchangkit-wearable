@@ -173,6 +173,8 @@ private fun CoordinateField(
 private fun TodayCard(config: PanchangConfig) {
     val day: PanchangDay? = remember(config) { PanchangEngine.computeDay(config, Instant.now()) }
     val time = remember { DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()) }
+    // Gregorian (solar calendar) date, year included: "Sun, 6 Jul 2025".
+    val date = remember { DateTimeFormatter.ofPattern("EEE, d MMM yyyy").withZone(ZoneId.systemDefault()) }
     val lang = config.language
 
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -187,6 +189,8 @@ private fun TodayCard(config: PanchangConfig) {
                 style = MaterialTheme.typography.titleLarge,
             )
             Text("$masa · until ${time.format(day.tithiEndsAt)}")
+            Text(date.format(Instant.now()), style = MaterialTheme.typography.bodyMedium)
+            Text("Moon: ${day.moonPhase.label}, ${day.moonIlluminationPct}% lit")
             Text("${PanchangEngine.nakshatraName(lang, day.nakshatra)} until ${time.format(day.nakshatraEndsAt)}")
             Text("Sunrise ${time.format(day.sunrise)} · Sunset ${time.format(day.sunset)}")
             Text("Rahu Kalam ${time.format(day.rahuStart)}–${time.format(day.rahuEnd)}")

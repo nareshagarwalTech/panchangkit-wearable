@@ -27,6 +27,12 @@ struct WatchTodayView: View {
                     Text(text.long).font(.title3)
                     Text("till \(span.end, format: .dateTime.hour().minute())")
                         .font(.footnote).foregroundStyle(.secondary)
+                    // Gregorian (solar calendar) date, year included.
+                    Text(context.date, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).year())
+                        .font(.footnote)
+                    Label("\(span.moonPhase.name), \(Int((PanchangEngine.moonIllumination(at: context.date) * 100).rounded()))% lit",
+                          systemImage: span.moonPhase.symbolName)
+                        .font(.footnote)
                     if let day {
                         Divider()
                         LabeledContent("Nakshatra", value: PanchangEngine.nakshatraName(day.nakshatra, config.language))

@@ -123,6 +123,17 @@ static void test_textbook(void)
     CHECK(fabs(pk_mean_obliquity(T) - (23.0 + 26.0 / 60.0 + 27.407 / 3600.0)) < 1e-6,
           "Meeus 22.a mean obliquity");
 
+    /* Meeus example 48.a: illuminated fraction, 1992 April 12, 0h TD
+     * (JDE 2448724.5; Delta T was 58.3 s then). k = 0.6786. */
+    {
+        int64_t ts = (int64_t)((2448724.5 - 2440587.5) * 86400.0) - 58;
+        CHECK(fabs(panchang_moon_illumination(ts) - 0.6786) < 0.0005, "Meeus 48.a illumination, got %.4f",
+              panchang_moon_illumination(ts));
+        /* Elongation is 110.8 deg there: still inside the first-quarter octant (67.5..112.5). */
+        CHECK(panchang_moon_phase_at(ts) == PANCHANG_MOON_FIRST_QUARTER, "Meeus 48.a phase, got %d",
+              panchang_moon_phase_at(ts));
+    }
+
     /* Lahiri anchor: true ayanamsa 23d51'11.76" at J2000.0 (spec). */
     CHECK(fabs(panchang_lahiri_ayanamsa(946728000) - (23.0 + 51.0 / 60.0 + 11.76 / 3600.0)) * 3600.0 < 1.0,
           "Lahiri true ayanamsa at J2000, got %.6f", panchang_lahiri_ayanamsa(946728000));
@@ -144,6 +155,23 @@ static void test_syzygies(void)
     t = panchang_tithi_at(fm - 3600, &fm_end);
     CHECK(t == 15, "tithi before 2025-03-14 full moon is Purnima, got %d", t);
     CHECK(iabs64(fm_end - fm) <= 60, "full moon 2025-03-14: off by %lld s", (long long)(fm_end - fm));
+    /* Phase and illumination at those two syzygies and at the quarters between. */
+    CHECK(panchang_moon_illumination(nm) < 0.002 && panchang_moon_phase_at(nm) == PANCHANG_MOON_NEW,
+          "new moon is dark: %.4f", panchang_moon_illumination(nm));
+    CHECK(panchang_moon_illumination(fm) > 0.998 && panchang_moon_phase_at(fm) == PANCHANG_MOON_FULL,
+          "full moon is lit: %.4f", panchang_moon_illumination(fm));
+    {
+        int64_t fq = utc(2025, 3, 6, 16, 32, 0);  /* first quarter (USNO) */
+        int64_t lq = utc(2025, 3, 22, 11, 29, 0); /* last quarter (USNO)  */
+        CHECK(fabs(panchang_moon_illumination(fq) - 0.5) < 0.01 &&
+                  panchang_moon_phase_at(fq) == PANCHANG_MOON_FIRST_QUARTER,
+              "first quarter 2025-03-06: %.4f phase %d", panchang_moon_illumination(fq),
+              panchang_moon_phase_at(fq));
+        CHECK(fabs(panchang_moon_illumination(lq) - 0.5) < 0.01 &&
+                  panchang_moon_phase_at(lq) == PANCHANG_MOON_LAST_QUARTER,
+              "last quarter 2025-03-22: %.4f phase %d", panchang_moon_illumination(lq),
+              panchang_moon_phase_at(lq));
+    }
     printf("    new moon 2024-04-08 %+lld s, full moon 2025-03-14 %+lld s\n",
            (long long)(got_nm - nm), (long long)(fm_end - fm));
 }
@@ -322,6 +350,39 @@ static void test_calendar_facts(void)
     CHECK(!d.is_adhika_masa && d.masa_index == 2, "2026-06-25 is nija Jyeshtha, got %d adhika %d",
           d.masa_index, d.is_adhika_masa);
 
+    /* Moon phase: the tithi fixes the octant. */
+    CHECK(panchang_moon_phase_for_tithi(15) == PANCHANG_MOON_FULL &&
+              panchang_moon_phase_for_tithi(30) == PANCHANG_MOON_NEW &&
+              panchang_moon_phase_for_tithi(1) == PANCHANG_MOON_NEW &&
+              panchang_moon_phase_for_tithi(8) == PANCHANG_MOON_FIRST_QUARTER &&
+              panchang_moon_phase_for_tithi(23) == PANCHANG_MOON_LAST_QUARTER &&
+              panchang_moon_phase_for_tithi(4) == PANCHANG_MOON_WAXING_CRESCENT &&
+              panchang_moon_phase_for_tithi(11) == PANCHANG_MOON_WAXING_GIBBOUS &&
+              panchang_moon_phase_for_tithi(19) == PANCHANG_MOON_WANING_GIBBOUS &&
+              panchang_moon_phase_for_tithi(27) == PANCHANG_MOON_WANING_CRESCENT &&
+              panchang_moon_phase_for_tithi(0) == PANCHANG_MOON_NEW && panchang_moon_phase_for_tithi(31) == PANCHANG_MOON_NEW,
+          "tithi -> phase octant mapping");
+    d = day_at(DELHI, PANCHANG_AMANTA, 2025, 3, 14);
+    CHECK(d.year == 2025 && d.moon_phase == PANCHANG_MOON_FULL && d.moon_illumination_pct >= 99,
+          "Holi 2025: Gregorian year %d, phase %d, %d%% lit", d.year, d.moon_phase, d.moon_illumination_pct);
+    d = day_at(DELHI, PANCHANG_AMANTA, 2025, 10, 21);
+    CHECK(d.moon_phase == PANCHANG_MOON_NEW && d.moon_illumination_pct <= 1,
+          "Diwali 2025: phase %d, %d%% lit", d.moon_phase, d.moon_illumination_pct);
+    d = day_at(MUMBAI, PANCHANG_AMANTA, 2025, 7, 6);
+    CHECK(d.moon_phase == PANCHANG_MOON_WAXING_GIBBOUS && d.moon_illumination_pct > 70 && d.moon_illumination_pct < 90,
+          "Ashadhi Ekadashi 2025: phase %d, %d%% lit", d.moon_phase, d.moon_illumination_pct);
+    /* The civil year rolls over at local midnight, not UTC midnight. */
+    d = day_at(DELHI, PANCHANG_AMANTA, 2026, 1, 1);
+    CHECK(d.year == 2026 && d.month == 1 && d.day == 1, "2026-01-01 local date, got %d-%d-%d", d.year, d.month, d.day);
+    {
+        panchang_config_t ist = {28.6139, 77.2090, 19800, PANCHANG_AMANTA};
+        panchang_day_t e;
+        /* 2025-12-31 20:00 UTC is already 01:30 on 1 January in India. */
+        CHECK(panchang_compute_day(&ist, utc(2025, 12, 31, 20, 0, 0), &e) == PANCHANG_OK && e.year == 2026 &&
+                  e.month == 1 && e.day == 1,
+              "year follows the local date across New Year, got %d-%d-%d", e.year, e.month, e.day);
+    }
+
     /* Rahu Kalam: Monday is the 2nd eighth of the day, Sunday the last. */
     d = day_at(DELHI, PANCHANG_AMANTA, 2025, 3, 17); /* Monday */
     CHECK(d.weekday == 1, "2025-03-17 is a Monday");
@@ -362,6 +423,16 @@ static void test_invariants(void)
               "day %d: tithi length %lld s", i, (long long)(cur.next_tithi_ends_at - cur.tithi_ends_at));
         CHECK(cur.masa_start_new_moon_ts <= cur.sunrise_ts && cur.sunrise_ts < cur.masa_end_new_moon_ts,
               "day %d: new moon bracket", i);
+        /* Phase octant never jumps, and brightness rises through Shukla and falls through Krishna. */
+        CHECK(((cur.moon_phase - prev.moon_phase + 8) % 8) <= 1, "day %d: moon phase %d -> %d", i,
+              prev.moon_phase, cur.moon_phase);
+        CHECK(cur.moon_illumination_pct <= 100, "day %d: illumination %d", i, cur.moon_illumination_pct);
+        if (prev.tithi_index >= 2 && cur.tithi_index <= 14 && cur.tithi_index > prev.tithi_index) {
+            CHECK(cur.moon_illumination_pct >= prev.moon_illumination_pct, "day %d: waxing but dimmer", i);
+        }
+        if (prev.tithi_index >= 17 && cur.tithi_index <= 29 && cur.tithi_index > prev.tithi_index) {
+            CHECK(cur.moon_illumination_pct <= prev.moon_illumination_pct, "day %d: waning but brighter", i);
+        }
         CHECK(cur.sunset_ts > cur.sunrise_ts && cur.rahu_start_ts >= cur.sunrise_ts &&
                   cur.rahu_end_ts <= cur.sunset_ts + 1,
               "day %d: rahu inside daytime", i);
@@ -477,7 +548,7 @@ static void test_firmware_decoder(void)
 {
     static const panchang_config_t cfgs[2] = {{19.0760, 72.8777, 19800, PANCHANG_PURNIMANTA},
                                               {29.7604, -95.3698, -18000, PANCHANG_AMANTA}};
-    int c, samples = 0, two_nak_days = 0, kshaya_days = 0;
+    int c, samples = 0, two_nak_days = 0, kshaya_days = 0, max_lit_err = 0;
 
     printf("[7] Firmware decoder vs engine\n");
     for (c = 0; c < 2; c++) {
@@ -519,6 +590,18 @@ static void test_firmware_decoder(void)
                   n_lo, n_hi);
             CHECK(now.paksha == (now.tithi > 15) && now.tithi_in_paksha == (now.tithi > 15 ? now.tithi - 15 : now.tithi),
                   "paksha split");
+            /* The decoder derives the moon from the tithi alone. */
+            CHECK(now.moon_phase == panchang_moon_phase_for_tithi(now.tithi), "cfg %d minute %u: decoder moon phase %d",
+                  c, (unsigned)m, now.moon_phase);
+            {
+                int lit = (int)(panchang_moon_illumination(ts) * 100.0 + 0.5);
+                int err = abs((int)now.moon_illum_pct - lit);
+                if (err > max_lit_err) {
+                    max_lit_err = err;
+                }
+                CHECK(err <= 7, "cfg %d minute %u: decoder says %d%% lit, engine %d%%", c, (unsigned)m,
+                      now.moon_illum_pct, lit);
+            }
             if (now.tithi_ends_in_min != 0xFFFFu && now.tithi == t_lo && now.tithi == t_hi) {
                 int64_t ends = 0;
                 panchang_tithi_at(ts, &ends);
@@ -551,6 +634,7 @@ static void test_firmware_decoder(void)
     }
     printf("    %d instants checked; windows contained %d kshaya-tithi days and %d two-nakshatra days\n",
            samples, kshaya_days, two_nak_days);
+    printf("    decoder moon illumination vs engine: worst difference %d percentage points\n", max_lit_err);
     CHECK(kshaya_days >= 1 && two_nak_days >= 1, "windows must exercise both double-ending cases");
 }
 
@@ -597,6 +681,10 @@ static void test_i18n(void)
     CHECK(strcmp(panchang_tithi_name(PANCHANG_LANG_EN, 26), "Ekadashi") == 0, "EN tithi 26");
     CHECK(strcmp(panchang_tithi_name(PANCHANG_LANG_EN, 30), "Amavasya") == 0, "EN tithi 30");
     CHECK(strcmp(panchang_nakshatra_name(PANCHANG_LANG_EN, 27), "Revati") == 0, "EN nakshatra 27");
+    CHECK(strcmp(panchang_moon_phase_name(PANCHANG_MOON_FULL), "Full Moon") == 0 &&
+              strcmp(panchang_moon_phase_name(PANCHANG_MOON_WANING_CRESCENT), "Waning Crescent") == 0 &&
+              panchang_moon_phase_name(8)[0] == '\0',
+          "moon phase names");
     CHECK(strcmp(panchang_masa_name(PANCHANG_LANG_HI, 0), "\xE0\xA4\x9A\xE0\xA5\x88\xE0\xA4\xA4\xE0\xA5\x8D\xE0\xA4\xB0") == 0,
           "HI Chaitra bytes");
     CHECK(panchang_masa_name(PANCHANG_LANG_EN, 12)[0] == '\0' && panchang_tithi_name(PANCHANG_LANG_EN, 0)[0] == '\0' &&

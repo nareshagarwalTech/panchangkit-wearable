@@ -95,6 +95,7 @@ int main(int argc, char **argv)
         if (p.moonrise_ts != 0) {
             printf("  Moonrise   %s\n", clock_str(p.moonrise_ts, cfg.utc_offset_sec, p.local_midnight_ts, b3));
         }
+        printf("  Moon       %s, %d%% lit\n", panchang_moon_phase_name(p.moon_phase), p.moon_illumination_pct);
         printf("  Rahu Kalam %s - %s\n", clock_str(p.rahu_start_ts, cfg.utc_offset_sec, p.local_midnight_ts, b3),
                clock_str(p.rahu_end_ts, cfg.utc_offset_sec, p.local_midnight_ts, b4));
         printf("  Tags      %s%s%s%s%s%s%s\n", (p.flags & PANCHANG_FLAG_EKADASHI) ? " Ekadashi" : "",

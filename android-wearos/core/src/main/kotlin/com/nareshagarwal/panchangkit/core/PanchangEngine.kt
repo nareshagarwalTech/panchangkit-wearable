@@ -7,6 +7,18 @@ enum class Tradition { AMANTA, PURNIMANTA }
 
 enum class Paksha { SHUKLA, KRISHNA }
 
+/** Eight octants of the Moon-Sun elongation. Order matches panchang_moon_phase_t in panchang.h. */
+enum class MoonPhase(val label: String) {
+    NEW("New Moon"),
+    WAXING_CRESCENT("Waxing Crescent"),
+    FIRST_QUARTER("First Quarter"),
+    WAXING_GIBBOUS("Waxing Gibbous"),
+    FULL("Full Moon"),
+    WANING_GIBBOUS("Waning Gibbous"),
+    LAST_QUARTER("Last Quarter"),
+    WANING_CRESCENT("Waning Crescent"),
+}
+
 /** Order matches panchang_lang_t in panchang.h. */
 enum class PanchangLanguage(val code: String, val label: String) {
     EN("en", "English"),
@@ -36,6 +48,7 @@ data class PanchangConfig(
 
 /** One local civil day, as prevailing at sunrise. All instants are UTC. */
 data class PanchangDay(
+    /** Gregorian (solar calendar) year of the local date, e.g. 2025. */
     val year: Int,
     val month: Int,
     val day: Int,
@@ -64,6 +77,9 @@ data class PanchangDay(
     val rahuStart: Instant,
     val rahuEnd: Instant,
     val flags: Int,
+    /** Phase and lit percentage of the disc at sunrise. */
+    val moonPhase: MoonPhase,
+    val moonIlluminationPct: Int,
 ) {
     val isEkadashi get() = flags and FLAG_EKADASHI != 0
     val isPradosh get() = flags and FLAG_PRADOSH != 0
@@ -87,6 +103,9 @@ data class PanchangDay(
 data class TithiSpan(val tithi: Int, val start: Instant, val end: Instant) {
     val paksha: Paksha get() = if (tithi <= 15) Paksha.SHUKLA else Paksha.KRISHNA
     val tithiInPaksha: Int get() = if (tithi <= 15) tithi else tithi - 15
+
+    /** Phase at the middle of this tithi; constant over the span, so one icon per timeline entry. */
+    val moonPhase: MoonPhase get() = PanchangEngine.moonPhaseForTithi(tithi)
 }
 
 /** Kotlin face of the C99 engine. Stateless and thread-safe. */
@@ -113,6 +132,7 @@ object PanchangEngine {
             masa = v[19].toInt(), amantaMasa = v[20].toInt(), solarRashi = v[21].toInt(),
             isAdhikaMasa = v[22] != 0L, masaStartNewMoon = t(23), masaEndNewMoon = t(24),
             rahuStart = t(25), rahuEnd = t(26), flags = v[27].toInt(),
+            moonPhase = MoonPhase.entries[v[28].toInt().coerceIn(0, 7)], moonIlluminationPct = v[29].toInt(),
         )
     }
 
@@ -137,6 +157,15 @@ object PanchangEngine {
         }
         return spans
     }
+
+    fun moonPhaseForTithi(tithi: Int): MoonPhase =
+        MoonPhase.entries[PanchangNative.nativeMoonPhaseForTithi(tithi).coerceIn(0, 7)]
+
+    fun moonPhaseAt(at: Instant): MoonPhase =
+        MoonPhase.entries[PanchangNative.nativeMoonPhaseAt(at.epochSecond).coerceIn(0, 7)]
+
+    /** Lit fraction of the Moon's disc at [at], 0.0 (new) to 1.0 (full). */
+    fun moonIllumination(at: Instant): Double = PanchangNative.nativeMoonIllumination(at.epochSecond)
 
     fun packBle(config: PanchangConfig, start: Instant, days: Int = 30, zone: TimeZone = TimeZone.getDefault()): ByteArray? =
         PanchangNative.nativePackBle(

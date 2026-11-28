@@ -197,6 +197,26 @@ double pk_moon_altitude_excess(const panchang_config_t *cfg, double t)
     return asin(sin_alt) * PK_RAD2DEG - (0.7275 * par - 0.5667);
 }
 
+/*
+ * Illuminated fraction of the Moon's disc (Meeus ch. 48).
+ *   psi = geocentric elongation, cos(psi) = cos(beta) cos(lambda - lambda_sun)
+ *   i   = phase angle, tan(i) = R sin(psi) / (Delta - R cos(psi))
+ *   k   = (1 + cos i) / 2
+ * Nutation is common to both longitudes and drops out of the difference.
+ */
+double pk_moon_illumination(double t)
+{
+    double T = pk_T(t);
+    double lon, lat, dist, psi, i, r_km;
+    pk_sun_t sun;
+    pk_moon_position(T, &lon, &lat, &dist);
+    pk_sun(T, &sun);
+    psi = acos(cos(lat * PK_DEG2RAD) * cos((lon - sun.true_longitude) * PK_DEG2RAD));
+    r_km = sun.radius_au * 149597870.7;
+    i = atan2(r_km * sin(psi), dist - r_km * cos(psi));
+    return 0.5 * (1.0 + cos(i));
+}
+
 /* First moonrise in the local civil day, or 0 if the Moon does not rise. */
 double pk_moonrise(const panchang_config_t *cfg, int64_t local_day)
 {

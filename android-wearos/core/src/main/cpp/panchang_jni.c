@@ -10,7 +10,7 @@
 
 #include "panchang.h"
 
-#define PK_DAY_FIELDS 28
+#define PK_DAY_FIELDS 30
 
 static panchang_config_t make_config(jdouble lat, jdouble lon, jint utc_offset_sec, jint tradition)
 {
@@ -63,6 +63,8 @@ Java_com_nareshagarwal_panchangkit_core_PanchangNative_nativeComputeDay(
     v[25] = d.rahu_start_ts;
     v[26] = d.rahu_end_ts;
     v[27] = d.flags;
+    v[28] = d.moon_phase;
+    v[29] = d.moon_illumination_pct;
 
     out = (*env)->NewLongArray(env, PK_DAY_FIELDS);
     if (out != NULL) {
@@ -99,6 +101,32 @@ Java_com_nareshagarwal_panchangkit_core_PanchangNative_nativeNakshatraAt(JNIEnv 
     uint8_t idx = panchang_nakshatra_at((int64_t)ts, &ends);
     (void)clazz;
     return pair(env, idx, (jlong)ends);
+}
+
+JNIEXPORT jint JNICALL
+Java_com_nareshagarwal_panchangkit_core_PanchangNative_nativeMoonPhaseForTithi(JNIEnv *env, jclass clazz,
+                                                                                jint tithi)
+{
+    (void)env;
+    (void)clazz;
+    return (tithi >= 1 && tithi <= 30) ? (jint)panchang_moon_phase_for_tithi((uint8_t)tithi) : 0;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_nareshagarwal_panchangkit_core_PanchangNative_nativeMoonPhaseAt(JNIEnv *env, jclass clazz, jlong ts)
+{
+    (void)env;
+    (void)clazz;
+    return (jint)panchang_moon_phase_at((int64_t)ts);
+}
+
+JNIEXPORT jdouble JNICALL
+Java_com_nareshagarwal_panchangkit_core_PanchangNative_nativeMoonIllumination(JNIEnv *env, jclass clazz,
+                                                                               jlong ts)
+{
+    (void)env;
+    (void)clazz;
+    return (jdouble)panchang_moon_illumination((int64_t)ts);
 }
 
 JNIEXPORT jbyteArray JNICALL

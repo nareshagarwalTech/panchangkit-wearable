@@ -5,7 +5,8 @@ complications for Apple Watch and Wear OS and a compact offline table for RTOS w
 No server, no network permission, no account.
 
 - **`core-c`**: a C99 library with no dependencies beyond `libm`. Sunrise, tithi, paksha,
-  nakshatra, lunar month with adhika masa, vrat tags and Rahu Kalam, plus names in seven languages.
+  nakshatra, lunar month with adhika masa, moon phase and illumination, vrat tags and Rahu Kalam,
+  plus names in seven languages.
 - **`ios-watchos`**: Swift bridge, SwiftUI companion app, WidgetKit complications.
 - **`android-wearos`**: Kotlin/JNI bridge, Compose companion app, Wear OS complication source,
   Watch Face Format face.
@@ -25,7 +26,7 @@ What has been built and run, and what has only been written:
 
 | Part | State |
 | :--- | :--- |
-| `core-c` | Builds with `-std=c99 -pedantic -Wall -Wextra -Werror` (GCC 13). 66,010 test checks pass, also under ASan + UBSan and through CMake/CTest |
+| `core-c` | Builds with `-std=c99 -pedantic -Wall -Wextra -Werror` (GCC 13). 92,716 test checks pass, also under ASan + UBSan and through CMake/CTest |
 | Accuracy | Within 10 s of Swiss Ephemeris on the 20 benchmark days; within 21 s across 4,000 random instants 2000–2050 (tables below) |
 | JNI bridge | Compiled and exercised on a desktop JVM (`tests/jni`) |
 | Kotlin engine wrapper (`android-wearos/core`) | Compiles with `kotlinc -Werror` and passes `tests/kotlin-host` against the real native library |
@@ -43,7 +44,7 @@ flowchart TB
         time["astro_time.c<br/>Unix → JD → JDE → T, ΔT"]
         solar["solar.c<br/>VSOP87 Sun, nutation,<br/>sunrise / sunset"]
         lunar["lunar.c<br/>ELP-2000/82 Moon (60+60 terms),<br/>Lahiri ayanamsa, moonrise"]
-        panchang["panchang.c<br/>tithi · nakshatra · masa · vrat<br/>bisection root-finders"]
+        panchang["panchang.c<br/>tithi · nakshatra · masa · moon phase · vrat<br/>bisection root-finders"]
         i18n["i18n_tables.c<br/>EN HI GU MR TE TA KN"]
         ser["serialize.c<br/>JSON + BLE binary"]
         time --> solar --> panchang
@@ -148,6 +149,7 @@ make cli
   Nakshatra  चित्रा (14)  until 22:59
   Sun        rise 06:25  set 17:45
   Moonrise   06:06
+  Moon       New Moon, 0% lit
   Rahu Kalam 14:55 - 16:20
   Tags       Amavasya
 ```
@@ -169,17 +171,21 @@ if (panchang_compute_day(&cfg, unix_now, &day) == PANCHANG_OK) {
            panchang_tithi_name(PANCHANG_LANG_EN, day.tithi_index),
            panchang_masa_name(PANCHANG_LANG_EN, day.masa_index));
     /* day.tithi_ends_at, day.sunrise_ts, day.rahu_start_ts ... are Unix UTC seconds */
+    /* day.year / month / day: the Gregorian (solar calendar) date, e.g. 2025-07-06   */
+    /* day.moon_phase, day.moon_illumination_pct: phase octant and % lit at sunrise   */
 }
 
 int64_t ends_at;
 uint8_t tithi_now = panchang_tithi_at(unix_now, &ends_at);   /* for complication timelines */
+uint8_t phase     = panchang_moon_phase_for_tithi(tithi_now); /* PANCHANG_MOON_WAXING_GIBBOUS ... */
+double  lit       = panchang_moon_illumination(unix_now);     /* 0.0 new .. 1.0 full */
 ```
 
 Every function is re-entrant: no heap, no globals, no stdio. `panchang_compute_day()` returns
 `PANCHANG_ERR_POLAR` where the Sun does not rise or set on that date.
 
-Code size on x86-64 with `-O2`: about 24 KB of text for the engine plus 10 KB for the seven-language
-string tables. `sizeof(panchang_day_t)` is 184 bytes. Cortex-M sizes have not been measured.
+Code size on x86-64 with `-O2`: about 25 KB of text for the engine plus 11 KB for the seven-language
+string tables. `sizeof(panchang_day_t)` is 192 bytes. Cortex-M sizes have not been measured.
 
 ### iOS and watchOS
 
@@ -294,6 +300,9 @@ same reference. Not part of CI.
 | Sunset (s) | 1000 | +2.30 | 2.48 | 4.17 | 4.43 |
 | Moonrise (s) | 964 | -1.86 | 1.90 | 2.66 | 2.92 |
 
+Moon illumination was compared separately over 3,000 random instants: it stays within 0.01
+percentage points of Swiss Ephemeris.
+
 The brief's target for lunar longitude was under 10 arcseconds. The 60-term series meets that
 at the 99th percentile (7.6″) but not at the extreme: the largest error seen was 11.8″, which is
 about 21 seconds of tithi time.
@@ -302,13 +311,13 @@ about 21 seconds of tithi time.
 
 | Section | Checks |
 | :--- | :--- |
-| Textbook answers | Meeus worked examples for the Moon (47.a), Sun (25.a/b) and nutation (22.a); epoch identities; ΔT; the Lahiri anchor |
-| Syzygies | Two eclipse new/full moons with published instants |
+| Textbook answers | Meeus worked examples for the Moon (47.a), Sun (25.a/b), nutation (22.a) and illuminated fraction (48.a); epoch identities; ΔT; the Lahiri anchor |
+| Syzygies | Two eclipse new/full moons with published instants; illumination and phase at new, full and both quarters of March 2025 |
 | Benchmarks | The 20 days above, every field, both traditions |
-| Calendar facts | Holi, Diwali, Ganesh Chaturthi, Ashadhi Ekadashi and Ram Navami 2025; Adhika Shravana 2023 and Adhika Jyeshtha 2026 including the days either side; Rahu Kalam by weekday |
+| Calendar facts | Holi, Diwali, Ganesh Chaturthi, Ashadhi Ekadashi and Ram Navami 2025; Adhika Shravana 2023 and Adhika Jyeshtha 2026 including the days either side; tithi-to-phase mapping; the Gregorian year across a local New Year; Rahu Kalam by weekday |
 | Invariants | 800 consecutive days: tithi never skips more than one, kshaya and vriddhi flags agree with the day-to-day step, new moons bracket every sunrise, exactly one adhika month in 2025–26 |
 | Serializers | 30-day BLE payload is 498 bytes and JSON 1,128 bytes (budget 2,048); round-trip of every field; CRC catches a flipped bit |
-| Firmware decoder | `ble-spec/panchang_ble_decoder.h` against the engine every 7 minutes over two 30-day tables |
+| Firmware decoder | `ble-spec/panchang_ble_decoder.h` against the engine every 7 minutes over two 30-day tables, including its moon phase and illumination |
 | i18n | Every string in all seven languages is present and valid UTF-8 |
 | Errors | NULL arguments, out-of-range latitude, polar day |
 
@@ -322,6 +331,9 @@ about 21 seconds of tithi time.
 | Sunrise, sunset | Hour-angle iteration at zenith 90.833°, declination and equation of time re-evaluated at the event, five passes |
 | Moon | Meeus ch. 47 abridgement of ELP-2000/82: 60 longitude and distance terms, 60 latitude terms, plus the Venus, Jupiter and flattening corrections |
 | Moonrise | Sign change of altitude − (0.7275 π − 34′), then bisection |
+| Moon phase | Eight 45° octants of the elongation, centred on new, first quarter, full and last quarter. For a timeline entry the octant is taken at mid-tithi, so Purnima is always Full and Amavasya always New |
+| Illumination | Meeus ch. 48: k = (1 + cos i) / 2 from the geocentric elongation and the Sun and Moon distances |
+| Solar date | Proleptic Gregorian year, month and day of the local civil date (`ts + utc_offset`) |
 | Ayanamsa | Lahiri, true value 23°51′11.76″ at J2000.0, IAU 1976 precession |
 | Tithi | ⌊(λ☾ − λ☉) / 12°⌋ + 1. End found by 14 bisections of a 30-hour bracket plus one secant step |
 | Nakshatra | ⌊sidereal λ☾ / 13°20′⌋ + 1, same solver |
@@ -363,39 +375,48 @@ watchOS, `accessoryRectangular`:
 
 ```
 ┌──────────────────────────┐
-│ Ashadha                  │   masa (accent colour; "(Adhika)" appended in a leap month)
+│ ◐ Ashadha                │   moon phase symbol, masa ("(Adhika)" in a leap month; "· Pradosh" on a vrat)
 │ Shukla Ekadashi          │   paksha + tithi prevailing now
-│ till 21:15 · Ekadashi    │   exact end, vrat tag; hidden in always-on
+│ 6 Jul 2025 · till 21:15  │   Gregorian date with year, exact end; hidden in always-on
 └──────────────────────────┘
 ```
 
 watchOS, the other three families:
 
 ```
-accessoryInline      ☾ Ashadha · Shukla Ekadashi
+accessoryInline      ◐ Ashadha · Shukla Ekadashi     (◐ = moon phase symbol)
 
 accessoryCircular     ╭─────╮        ring: day within the fortnight, 0…15
                       │ 11  │        centre: tithi number
-                      ╰──S──╯        S / K: Shukla / Krishna
+                      ╰──◐──╯        below: moon phase symbol
 
-accessoryCorner       11  ⌒ Shukla Ekadashi ⌒   (label curves along the bezel)
+accessoryCorner       ◐  ⌒ Shukla Ekadashi ⌒   (moon phase; label curves along the bezel)
 ```
+
+The moon symbol is one of eight SF Symbols (`moonphase.*`) chosen from the tithi. The timeline
+has an entry at every tithi end, every sunrise and every local midnight, so the symbol, the
+panchang day and the date with its year each change at the right moment.
 
 Wear OS watch face, 450 × 450 round:
 
 ```
             ╭──────────────────────────╮
-         ╭──╯   Ashadha · till 21:15   ╰──╮     slot 0  LONG_TEXT   title
-       ╭─╯        Shukla Ekadashi         ╰─╮   slot 0  LONG_TEXT   text
-      │                                     │
+         ╭──╯            ◐             ╰──╮     slot 0  moon phase icon (from the complication)
+       ╭─╯     Ashadha · till 21:15       ╰─╮   slot 0  LONG_TEXT   title
+      │          Shukla Ekadashi            │   slot 0  LONG_TEXT   text
       │              10:08                  │   DigitalClock
-      │            Sun 6 Jul                │
+      │          Sun 6 Jul 2025             │   weekday, Gregorian date and year
        ╰─╮       ( S 11 )    ( ◔ S 11 )   ╭─╯   slot 1  SHORT_TEXT     slot 2  RANGED_VALUE
          ╰──╮     Ashadha               ╭──╯
             ╰──────────────────────────╯
 
-ambient:  only "Shukla Ekadashi" (dimmed) and the time in a thin grey weight remain
+ambient:  the moon icon and "Shukla Ekadashi" (both dimmed) and the time in a thin grey weight remain
 ```
+
+The complication source attaches one of eight single-colour moon icons
+(`wear/src/main/res/drawable/ic_moon_0…7.xml`, generated by `tools/gen_moon_icons.py`) to every
+complication type, so the moon also shows on other watch faces that draw complication icons.
+Icons are drawn as seen from the northern hemisphere (waxing = lit on the right).
 
 ## OEM BLE table
 
@@ -406,7 +427,8 @@ integer lookups.
 | :--- | :--- |
 | 30 days, binary | 498 bytes: 16 header, 16 per day, CRC-16 |
 | 30 days, JSON | about 1.1 KB |
-| Watch RAM | the table plus 32 bytes of stack |
+| Watch RAM | the table plus about 40 bytes of stack |
+| Moon phase on the watch | derived from the tithi; no extra bytes in the table |
 | Watch code | one header, about 1 KB, no float |
 
 Full byte layout, the lookup algorithm, a worked hex example and a GATT transport are in
@@ -430,6 +452,9 @@ are welcome.
 - **Kshaya masa** (a lunar month containing two sankrantis, last in 1983, next in 2124) is not
   given special naming.
 - **Elevation and local horizon** are ignored; sunrise is for sea level at standard refraction.
+- **The year shown is the Gregorian year.** Hindu era years (Vikram Samvat, Shaka Samvat) are not
+  computed.
+- **Moon phase names are English only**, and the icons assume a northern-hemisphere view.
 - **One UTC offset per call.** A 30-day table that spans a daylight-saving change should be
   regenerated at the change. The Swift and Kotlin wrappers read the offset from the system time
   zone for each date.

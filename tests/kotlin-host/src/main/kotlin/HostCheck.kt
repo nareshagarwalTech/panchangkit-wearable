@@ -1,3 +1,4 @@
+import com.nareshagarwal.panchangkit.core.MoonPhase
 import com.nareshagarwal.panchangkit.core.Paksha
 import com.nareshagarwal.panchangkit.core.PanchangConfig
 import com.nareshagarwal.panchangkit.core.PanchangConfigCodec
@@ -32,6 +33,10 @@ fun main() {
     check(abs(day.sunrise.epochSecond - 1741914125L) <= 120, "sunrise")
     check(abs(day.tithiEndsAt.epochSecond - 1741935281L) <= 120, "tithi end")
     check(day.kshayaTithi == null && day.moonrise != null, "nullable fields")
+    check(day.moonPhase == MoonPhase.FULL && day.moonIlluminationPct >= 99, "Holi: full moon, ${day.moonIlluminationPct}% lit")
+    check(PanchangEngine.moonPhaseForTithi(30) == MoonPhase.NEW && PanchangEngine.moonPhaseForTithi(8) == MoonPhase.FIRST_QUARTER, "tithi -> phase")
+    check(PanchangEngine.moonPhaseAt(Instant.parse("2025-03-22T11:29:00Z")) == MoonPhase.LAST_QUARTER, "last quarter 2025-03-22")
+    check(abs(PanchangEngine.moonIllumination(Instant.parse("2025-03-06T16:32:00Z")) - 0.5) < 0.01, "first quarter is half lit")
 
     val diwali = PanchangEngine.computeDay(delhi, Instant.parse("2025-10-21T06:30:00Z"), ist)!!
     check(diwali.isAmavasya && diwali.masa == 7 && diwali.amantaMasa == 6, "Diwali: Kartika (purnimanta) / Ashwin (amanta)")
@@ -41,6 +46,7 @@ fun main() {
     val spans = PanchangEngine.tithiTimeline(holiNoon, horizonHours = 72)
     check(spans.size in 3..5, "72 h holds 3-5 tithis (got ${spans.size})")
     check(spans.zipWithNext().all { (a, b) -> b.start == a.end.plusSeconds(1) && b.tithi == a.tithi % 30 + 1 }, "timeline is contiguous and ordered")
+    check(spans.first().moonPhase == MoonPhase.FULL, "timeline span carries its moon phase")
     check(spans.first().tithi == 15 && abs(spans.first().end.epochSecond - 1741935281L) <= 120, "timeline starts in Purnima")
 
     check(PanchangEngine.tithiName(PanchangLanguage.EN, 11) == "Ekadashi", "EN name")

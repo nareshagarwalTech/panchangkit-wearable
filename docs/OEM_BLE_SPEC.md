@@ -11,13 +11,13 @@ with integer comparisons only.
 | :--- | :--- |
 | Payload for 30 days | **498 bytes** (16 header + 30 × 16 + 2 CRC) |
 | JSON equivalent, 30 days | about 1.1 KB |
-| Watch-side RAM | payload (498 B, may live in flash) + 32 B of stack while decoding |
+| Watch-side RAM | payload (498 B, may live in flash) + about 40 B of stack while decoding |
 | Watch-side code | `ble-spec/panchang_ble_decoder.h`, about 1 KB of text (x86-64, `-Os`; not yet measured on Cortex-M) |
 | Watch-side requirements | RTC with local date and time. No float, no libm, no heap |
 | Generator | `panchang_pack_ble_binary()` in `core-c`, or `panchang-cli ble …` |
 
 The 4 KB RAM budget in the project brief is met with a wide margin: even a firmware that copies
-the whole payload into RAM and decodes one day uses 498 + 32 = 530 bytes.
+the whole payload into RAM and decodes one day uses about 540 bytes.
 
 ## 1. Byte order and conventions
 
@@ -120,6 +120,25 @@ tithi_now = ((d.tithi − 1 + steps) mod 30) + 1
 Two endings is the maximum: a tithi lasts 19–27 hours and a nakshatra 20–28 hours, so a third
 ending cannot fit between consecutive sunrises.
 
+**Moon phase** needs no stored field either. A tithi is 12° of Moon–Sun elongation, so the
+middle of tithi `t` sits at `(t − 0.5) × 12°`:
+
+```
+phase = ((2·tithi_now − 1) × 12 + 45) / 90  mod 8        # integer division
+        # 0 new, 1 waxing crescent, 2 first quarter, 3 waxing gibbous,
+        # 4 full, 5 waning gibbous, 6 last quarter, 7 waning crescent
+
+lit%  = LIT[tithi_now ≤ 15 ? tithi_now − 1 : 30 − tithi_now]
+LIT   = {0, 2, 7, 13, 21, 30, 40, 50, 60, 70, 79, 87, 93, 98, 100}
+```
+
+That gives tithis 14–17 as full, 29, 30, 1 and 2 as new, and both Ashtamis as the quarters. The
+percentage is the mid-tithi value; against the engine's exact illumination it was never more
+than 6 points off in the test sweep.
+
+**Gregorian date and year** come from the watch's own RTC. To cross-check, `start_day + idx`
+is the record's date as days since 1970-01-01.
+
 **Rahu Kalam** needs no stored field. Split the daytime into eight equal parts and take the
 part given by the weekday (`d.weekday`, 0 = Sunday): `{7, 1, 6, 4, 5, 3, 2}` (0-based).
 
@@ -136,8 +155,8 @@ so that the hours before today's sunrise are covered.
 
 `ble-spec/panchang_ble_decoder.h` implements all of the above in one header
 (`pkble_validate`, `pkble_day`, `pkble_now`). The test suite walks two 30-day payloads in
-7-minute steps and checks that this decoder names the same tithi and nakshatra as the full
-ephemeris engine at each of 12,237 instants.
+7-minute steps and checks that this decoder names the same tithi, nakshatra and moon phase as
+the full ephemeris engine at each of 12,237 instants.
 
 ## 4. Worked example
 

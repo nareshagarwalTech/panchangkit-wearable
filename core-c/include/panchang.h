@@ -60,6 +60,19 @@ typedef enum {
     PANCHANG_LANG_COUNT
 } panchang_lang_t;
 
+/* Moon phase as eight 45-degree octants of the Moon-Sun elongation. */
+typedef enum {
+    PANCHANG_MOON_NEW = 0,
+    PANCHANG_MOON_WAXING_CRESCENT,
+    PANCHANG_MOON_FIRST_QUARTER,
+    PANCHANG_MOON_WAXING_GIBBOUS,
+    PANCHANG_MOON_FULL,
+    PANCHANG_MOON_WANING_GIBBOUS,
+    PANCHANG_MOON_LAST_QUARTER,
+    PANCHANG_MOON_WANING_CRESCENT,
+    PANCHANG_MOON_PHASE_COUNT
+} panchang_moon_phase_t;
+
 /* Day flags (panchang_day_t.flags and BLE record byte 3). */
 #define PANCHANG_FLAG_EKADASHI  0x01u /* tithi 11/26 at sunrise              */
 #define PANCHANG_FLAG_PRADOSH   0x02u /* tithi 13/28 at sunset               */
@@ -80,7 +93,8 @@ typedef struct {
 } panchang_config_t;
 
 typedef struct {
-    /* Local civil date this record describes. */
+    /* Local civil date this record describes, in the Gregorian (solar)
+     * calendar: year is the full year, e.g. 2025. */
     int32_t year;
     uint8_t month;   /* 1..12 */
     uint8_t day;     /* 1..31 */
@@ -125,6 +139,10 @@ typedef struct {
     bool is_adhika_masa;
     int64_t masa_start_new_moon_ts; /* new moon opening the Amanta month */
     int64_t masa_end_new_moon_ts;   /* new moon closing it               */
+
+    /* Moon phase at sunrise. */
+    uint8_t moon_phase;            /* panchang_moon_phase_t          */
+    uint8_t moon_illumination_pct; /* illuminated part of the disc, 0..100 */
 
     /* Rahu Kalam for the weekday. */
     int64_t rahu_start_ts;
@@ -187,6 +205,15 @@ int panchang_compute_day(const panchang_config_t *cfg, int64_t ts, panchang_day_
 uint8_t panchang_tithi_at(int64_t ts, int64_t *ends_at);
 uint8_t panchang_nakshatra_at(int64_t ts, int64_t *ends_at);
 
+/* Illuminated fraction of the Moon's disc, 0.0 (new) .. 1.0 (full). */
+double panchang_moon_illumination(int64_t ts);
+/* Phase octant (panchang_moon_phase_t) at an instant, from the elongation. */
+uint8_t panchang_moon_phase_at(int64_t ts);
+/* Phase octant at the middle of a tithi (1..30). Constant across the tithi,
+ * so a timeline entry built per tithi can carry one icon. Purnima -> FULL,
+ * Amavasya -> NEW, both Ashtamis -> the quarters. Out of range -> NEW. */
+uint8_t panchang_moon_phase_for_tithi(uint8_t tithi_index);
+
 /* ------------------------------------------------------------ serializers */
 
 /* Compact JSON schedule for `days` consecutive local dates starting at the
@@ -229,6 +256,7 @@ const char *panchang_masa_name(panchang_lang_t lang, uint8_t masa_index);     /*
 const char *panchang_paksha_name(panchang_lang_t lang, uint8_t paksha);       /* 0..1  */
 const char *panchang_tithi_name(panchang_lang_t lang, uint8_t tithi_index);   /* 1..30 */
 const char *panchang_nakshatra_name(panchang_lang_t lang, uint8_t nakshatra); /* 1..27 */
+const char *panchang_moon_phase_name(uint8_t phase); /* English: "Waxing Gibbous" */
 
 #ifdef __cplusplus
 }

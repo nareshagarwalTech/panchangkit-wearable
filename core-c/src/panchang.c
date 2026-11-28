@@ -159,6 +159,30 @@ int64_t pk_local_day(const panchang_config_t *cfg, int64_t ts)
     return pk_floor_div(ts + (int64_t)cfg->utc_offset_sec, 86400);
 }
 
+/* Eight 45-degree octants centred on new, first quarter, full, last quarter. */
+static uint8_t phase_from_elongation(double elongation_deg)
+{
+    return (uint8_t)((int)floor((pk_norm360(elongation_deg) + 22.5) / 45.0) % 8);
+}
+
+uint8_t panchang_moon_phase_at(int64_t ts)
+{
+    return phase_from_elongation(pk_elongation((double)ts));
+}
+
+uint8_t panchang_moon_phase_for_tithi(uint8_t tithi_index)
+{
+    if (tithi_index < 1 || tithi_index > 30) {
+        return PANCHANG_MOON_NEW;
+    }
+    return phase_from_elongation(((double)tithi_index - 0.5) * PK_TITHI_ARC);
+}
+
+double panchang_moon_illumination(int64_t ts)
+{
+    return pk_moon_illumination((double)ts);
+}
+
 /* --------------------------------------------------------------- day API */
 
 /* Rahu Kalam: which eighth of the daytime (0-based) for Sunday..Saturday. */
@@ -248,6 +272,10 @@ int panchang_compute_day(const panchang_config_t *cfg, int64_t ts, panchang_day_
         out->masa_index = (uint8_t)((out->amanta_masa_index + 1) % 12);
     }
     out->solar_rashi = (uint8_t)((int)floor(pk_sun_sidereal(rise) / 30.0) % 12);
+
+    /* Moon phase at sunrise. */
+    out->moon_phase = phase_from_elongation(pk_elongation(rise));
+    out->moon_illumination_pct = (uint8_t)floor(pk_moon_illumination(rise) * 100.0 + 0.5);
 
     /* Rahu Kalam: daytime split into 8 equal parts, one picked by weekday. */
     seg = (set - rise) / 8.0;

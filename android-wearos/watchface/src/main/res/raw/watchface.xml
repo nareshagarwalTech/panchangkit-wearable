@@ -3,13 +3,13 @@
   PanchangKit - Watch Face Format v1 (Wear OS 4+), 450x450 round AMOLED.
 
   Layout
-    top     LONG_TEXT slot     masa + "till HH:MM" (title), paksha + tithi (text)
-    centre  digital clock + weekday / date
+    top     LONG_TEXT slot     moon-phase icon, masa + "till HH:MM" (title), paksha + tithi (text)
+    centre  digital clock + weekday / Gregorian date with year
     bottom  SHORT_TEXT slot (left) and RANGED_VALUE slot (right, fortnight progress ring)
 
   All three slots default to PanchangKit's complication source and fall back to a
-  system source if the wear app is not installed. Ambient mode keeps the clock and
-  the tithi line only, in outline-weight greys, so lit pixels stay under ~5 %.
+  system source if the wear app is not installed. Ambient mode keeps the clock, the
+  moon icon and the tithi line only, dimmed, so few pixels stay lit.
 -->
 <WatchFace width="450" height="450">
     <Metadata key="CLOCK_TYPE" value="DIGITAL" />
@@ -17,18 +17,23 @@
 
     <Scene backgroundColor="#FF000000">
 
-        <!-- ========== Top: masa / tithi (LONG_TEXT) ========== -->
+        <!-- ========== Top: moon phase / masa / tithi (LONG_TEXT) ========== -->
         <ComplicationSlot
-            x="65" y="62" width="320" height="92"
+            x="65" y="20" width="320" height="134"
             slotId="0" name="panchang" displayName="slot_panchang"
             supportedTypes="LONG_TEXT SHORT_TEXT EMPTY" isCustomizable="TRUE">
             <DefaultProviderPolicy
                 defaultSystemProvider="DAY_AND_DATE" defaultSystemProviderType="SHORT_TEXT"
                 primaryProvider="com.nareshagarwal.panchangkit/com.nareshagarwal.panchangkit.wear.PanchangComplicationService"
                 primaryProviderType="LONG_TEXT" />
-            <BoundingRoundBox x="0" y="0" width="320" height="92" cornerRadius="24" outlinePadding="4" />
+            <BoundingRoundBox x="0" y="0" width="320" height="134" cornerRadius="24" outlinePadding="4" />
             <Complication type="LONG_TEXT">
-                <PartText x="0" y="2" width="320" height="34">
+                <!-- Moon phase icon supplied by the complication (tinted; stays on in ambient). -->
+                <PartImage x="142" y="2" width="36" height="36" tintColor="#FFFFE0B2">
+                    <Variant mode="AMBIENT" target="alpha" value="150" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <PartText x="0" y="44" width="320" height="34">
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                     <Text align="CENTER" ellipsis="TRUE">
                         <Font family="SYNC_TO_DEVICE" size="24" color="#FFFFB74D">
@@ -36,7 +41,7 @@
                         </Font>
                     </Text>
                 </PartText>
-                <PartText x="0" y="38" width="320" height="50">
+                <PartText x="0" y="80" width="320" height="50">
                     <Variant mode="AMBIENT" target="alpha" value="170" />
                     <Text align="CENTER" ellipsis="TRUE">
                         <Font family="SYNC_TO_DEVICE" size="38" weight="MEDIUM" color="#FFFFFFFF">
@@ -46,7 +51,11 @@
                 </PartText>
             </Complication>
             <Complication type="SHORT_TEXT">
-                <PartText x="0" y="2" width="320" height="34">
+                <PartImage x="142" y="2" width="36" height="36" tintColor="#FFFFE0B2">
+                    <Variant mode="AMBIENT" target="alpha" value="150" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <PartText x="0" y="44" width="320" height="34">
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                     <Text align="CENTER" ellipsis="TRUE">
                         <Font family="SYNC_TO_DEVICE" size="24" color="#FFFFB74D">
@@ -54,7 +63,7 @@
                         </Font>
                     </Text>
                 </PartText>
-                <PartText x="0" y="38" width="320" height="50">
+                <PartText x="0" y="80" width="320" height="50">
                     <Variant mode="AMBIENT" target="alpha" value="170" />
                     <Text align="CENTER" ellipsis="TRUE">
                         <Font family="SYNC_TO_DEVICE" size="38" weight="MEDIUM" color="#FFFFFFFF">
@@ -79,12 +88,12 @@
             </TimeText>
         </DigitalClock>
 
-        <!-- Weekday and Gregorian date -->
+        <!-- Weekday and Gregorian (solar calendar) date, with the year -->
         <PartText x="75" y="272" width="300" height="34">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
                 <Font family="SYNC_TO_DEVICE" size="24" color="#FF9E9E9E">
-                    <Template>%s %s %s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY]" /><Parameter expression="[MONTH_S]" /></Template>
+                    <Template>%s %s %s %s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY]" /><Parameter expression="[MONTH_S]" /><Parameter expression="[YEAR]" /></Template>
                 </Font>
             </Text>
         </PartText>

@@ -13,6 +13,9 @@ public final class PanchangNative {
     public static native long[] nativeComputeDay(double lat, double lon, int utcOffsetSec, int tradition, long ts);
     public static native long[] nativeTithiAt(long ts);
     public static native long[] nativeNakshatraAt(long ts);
+    public static native int nativeMoonPhaseForTithi(int tithi);
+    public static native int nativeMoonPhaseAt(long ts);
+    public static native double nativeMoonIllumination(long ts);
     public static native byte[] nativePackBle(double lat, double lon, int utcOffsetSec, int tradition, long startTs, int days);
     public static native String nativeScheduleJson(double lat, double lon, int utcOffsetSec, int tradition, long startTs, int days);
     public static native String nativeName(int kind, int lang, int index);

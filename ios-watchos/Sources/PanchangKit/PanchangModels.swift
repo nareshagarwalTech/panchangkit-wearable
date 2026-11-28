@@ -10,6 +10,38 @@ public enum Paksha: Int, Codable, Sendable {
     case krishna = 1
 }
 
+/// Eight octants of the Moon–Sun elongation. Order matches `panchang_moon_phase_t` in panchang.h.
+public enum MoonPhase: Int, Codable, CaseIterable, Sendable {
+    case new = 0, waxingCrescent, firstQuarter, waxingGibbous, full, waningGibbous, lastQuarter, waningCrescent
+
+    public var name: String {
+        switch self {
+        case .new: "New Moon"
+        case .waxingCrescent: "Waxing Crescent"
+        case .firstQuarter: "First Quarter"
+        case .waxingGibbous: "Waxing Gibbous"
+        case .full: "Full Moon"
+        case .waningGibbous: "Waning Gibbous"
+        case .lastQuarter: "Last Quarter"
+        case .waningCrescent: "Waning Crescent"
+        }
+    }
+
+    /// SF Symbols name for this phase.
+    public var symbolName: String {
+        switch self {
+        case .new: "moonphase.new.moon"
+        case .waxingCrescent: "moonphase.waxing.crescent"
+        case .firstQuarter: "moonphase.first.quarter"
+        case .waxingGibbous: "moonphase.waxing.gibbous"
+        case .full: "moonphase.full.moon"
+        case .waningGibbous: "moonphase.waning.gibbous"
+        case .lastQuarter: "moonphase.last.quarter"
+        case .waningCrescent: "moonphase.waning.crescent"
+        }
+    }
+}
+
 /// Order matches `panchang_lang_t` in panchang.h.
 public enum PanchangLanguage: Int, Codable, CaseIterable, Identifiable, Sendable {
     case english = 0, hindi, gujarati, marathi, telugu, tamil, kannada
@@ -71,6 +103,7 @@ public struct VratFlags: OptionSet, Sendable {
 
 /// One local civil day, as prevailing at sunrise.
 public struct PanchangDay: Equatable, Sendable {
+    /// Gregorian (solar calendar) year of the local date, e.g. 2025.
     public let year: Int
     public let month: Int
     public let day: Int
@@ -94,6 +127,9 @@ public struct PanchangDay: Equatable, Sendable {
     public let isAdhikaMasa: Bool
     public let rahuKalam: DateInterval
     public let flags: VratFlags
+    /// Phase and lit percentage of the disc at sunrise.
+    public let moonPhase: MoonPhase
+    public let moonIlluminationPercent: Int
 }
 
 /// A tithi that prevails over `start ..< end`.
@@ -110,4 +146,7 @@ public struct TithiSpan: Equatable, Sendable {
 
     public var paksha: Paksha { tithi <= 15 ? .shukla : .krishna }
     public var tithiInPaksha: Int { tithi <= 15 ? tithi : tithi - 15 }
+
+    /// Phase at the middle of this tithi; constant over the span, so one symbol per timeline entry.
+    public var moonPhase: MoonPhase { PanchangEngine.moonPhase(forTithi: tithi) }
 }

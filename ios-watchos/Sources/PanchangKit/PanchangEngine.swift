@@ -34,7 +34,9 @@ public enum PanchangEngine {
             amantaMasa: Int(out.amanta_masa_index),
             isAdhikaMasa: out.is_adhika_masa,
             rahuKalam: DateInterval(start: instant(out.rahu_start_ts), end: instant(out.rahu_end_ts)),
-            flags: VratFlags(rawValue: out.flags)
+            flags: VratFlags(rawValue: out.flags),
+            moonPhase: MoonPhase(rawValue: Int(out.moon_phase)) ?? .new,
+            moonIlluminationPercent: Int(out.moon_illumination_pct)
         )
     }
 
@@ -59,6 +61,21 @@ public enum PanchangEngine {
             cursor = span.end.addingTimeInterval(1)
         }
         return spans
+    }
+
+    // MARK: Moon
+
+    public static func moonPhase(forTithi tithi: Int) -> MoonPhase {
+        MoonPhase(rawValue: Int(panchang_moon_phase_for_tithi(UInt8(clamping: tithi)))) ?? .new
+    }
+
+    public static func moonPhase(at date: Date) -> MoonPhase {
+        MoonPhase(rawValue: Int(panchang_moon_phase_at(ts(date)))) ?? .new
+    }
+
+    /// Lit fraction of the Moon's disc, 0.0 (new) to 1.0 (full).
+    public static func moonIllumination(at date: Date) -> Double {
+        panchang_moon_illumination(ts(date))
     }
 
     // MARK: Offline schedules

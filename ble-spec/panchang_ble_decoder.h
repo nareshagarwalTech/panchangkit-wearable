@@ -11,7 +11,7 @@
  *   #include "panchang_ble_decoder.h"
  *
  * Wire format: docs/OEM_BLE_SPEC.md. RAM: the payload itself (498 bytes for
- * 30 days, may stay in flash) plus two pkble_day_t (32 bytes) on the stack.
+ * 30 days, may stay in flash) plus two pkble_day_t (36 bytes) on the stack.
  */
 #ifndef PANCHANG_BLE_DECODER_H
 #define PANCHANG_BLE_DECODER_H
@@ -60,6 +60,10 @@ typedef struct {
     uint8_t flags;            /* of the panchang day (sunrise to sunrise)         */
     uint8_t weekday;          /* of the panchang day                              */
     uint8_t in_rahu_kalam;    /* 1 while Rahu Kalam is running                    */
+    uint8_t moon_phase;       /* 0 new, 1 waxing crescent, 2 first quarter,
+                                 3 waxing gibbous, 4 full, 5 waning gibbous,
+                                 6 last quarter, 7 waning crescent                */
+    uint8_t moon_illum_pct;   /* lit part of the disc, 0..100, within about 6     */
     uint16_t tithi_ends_in_min;  /* minutes until the current tithi ends; 0xFFFF
                                     if that lies beyond what the payload knows   */
     uint16_t sunrise_min;     /* today's (civil date) sunrise / sunset            */
@@ -196,6 +200,14 @@ int pkble_now(const uint8_t *p, uint32_t local_day, uint16_t minute_of_day, pkbl
         }
     }
     out->tithi = (uint8_t)((d.tithi - 1u + steps) % 30u + 1u);
+    /* Moon phase needs no stored field: a tithi is 12 degrees of Moon-Sun
+     * elongation, so the middle of tithi t sits at (t - 0.5) * 12 degrees. */
+    {
+        static const uint8_t lit[15] = {0, 2, 7, 13, 21, 30, 40, 50, 60, 70, 79, 87, 93, 98, 100};
+        uint16_t mid_x2 = (uint16_t)((2u * out->tithi - 1u) * 12u); /* elongation * 2 */
+        out->moon_phase = (uint8_t)(((mid_x2 + 45u) / 90u) % 8u);
+        out->moon_illum_pct = lit[out->tithi <= 15u ? out->tithi - 1u : 30u - out->tithi];
+    }
     out->paksha = (uint8_t)(out->tithi > 15u ? 1u : 0u);
     out->tithi_in_paksha = (uint8_t)(out->tithi > 15u ? out->tithi - 15u : out->tithi);
     if (steps == 0) {
