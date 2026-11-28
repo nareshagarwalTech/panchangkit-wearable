@@ -76,6 +76,15 @@ jobs:
         working-directory: android-wearos
         run: gradle --no-daemon :mobile:assembleDebug :wear:assembleDebug :watchface:assembleDebug
 
+      # The same tasks the release workflow runs, unsigned, so R8 / bundling problems show up here first.
+      - name: Build release bundles (unsigned)
+        working-directory: android-wearos
+        run: |
+          gradle --no-daemon -PreleaseVersionName=0.0.0-ci -PreleaseVersionCode=1 \
+            :mobile:bundleRelease :wear:bundleRelease :watchface:bundleRelease
+          ls -l mobile/build/outputs/bundle/release/*.aab wear/build/outputs/bundle/release/*.aab \
+                watchface/build/outputs/bundle/release/*.aab
+
   apple-apps:
     name: iOS + watchOS apps (simulator build)
     runs-on: macos-latest

@@ -16,7 +16,8 @@ as downloadable artifacts and creates no GitHub release.
 
 | Part | State |
 | :--- | :--- |
-| Android release bundles, unsigned | Built by a dry run of this workflow |
+| Android release bundles, unsigned | The same Gradle `bundleRelease` tasks run in CI on every push |
+| The release workflow itself | Written, **not yet run**: start with a manual dry run |
 | Android signing | Configured, **not exercised**: needs your keystore secrets |
 | Apple archive and upload | Written, **not exercised**: needs your Apple Developer account and secrets |
 
