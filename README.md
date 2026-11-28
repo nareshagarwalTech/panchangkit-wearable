@@ -111,7 +111,7 @@ tests/             test_panchang.c, reference_data.h (frozen Swiss Ephemeris val
                    tools/ (reference generator, wide sweep), jni/, kotlin-host/
 tools/             panchang-cli
 ble-spec/          firmware decoder header, sample payloads
-docs/              OEM_BLE_SPEC.md, images
+docs/              OEM_BLE_SPEC.md, PRIVACY.md, images, store/ (icon artwork, store notes)
 ios-watchos/       Swift sources, XcodeGen project.yml
 android-wearos/    Gradle project: core, mobile, wear, watchface
 Package.swift      SwiftPM manifest (at the root so it can compile core-c from source)
