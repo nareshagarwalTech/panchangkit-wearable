@@ -33,7 +33,8 @@ What has been built and run, and what has only been written:
 | Firmware decoder (`ble-spec`) | Clean under `-std=c89 -pedantic`; agrees with the engine at 12,237 sampled instants |
 | Android `mobile`, `wear`, `watchface` modules | **Written, not compiled.** No Android SDK was available where this was developed |
 | Watch Face Format XML | Well-formed; every element, attribute and enum value checked against Google's published XSD files. **Not run through Google's validator or on a watch** |
-| Swift package, iOS and watchOS apps, WidgetKit extension | **Written, not compiled.** No Swift toolchain was available. CI runs `swift test` on macOS |
+| Swift package (`PanchangKit`: C bridge, models) | Compiles and passes `swift test` on macOS in CI |
+| iOS and watchOS apps, WidgetKit extension | **Written, not compiled.** CI builds only the Swift package, not the app targets |
 | Comparison with drikpanchang.com | **Not done.** See "What the benchmark is measured against" |
 
 ## Architecture
