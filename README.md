@@ -31,10 +31,10 @@ What has been built and run, and what has only been written:
 | JNI bridge | Compiled and exercised on a desktop JVM (`tests/jni`) |
 | Kotlin engine wrapper (`android-wearos/core`) | Compiles with `kotlinc -Werror` and passes `tests/kotlin-host` against the real native library |
 | Firmware decoder (`ble-spec`) | Clean under `-std=c89 -pedantic`; agrees with the engine at 12,237 sampled instants |
-| Android `mobile`, `wear`, `watchface` modules | **Written, not compiled.** No Android SDK was available where this was developed |
+| Android `mobile`, `wear`, `watchface` modules | Compile in CI (`assembleDebug`). **Not run on a device or emulator** |
 | Watch Face Format XML | Well-formed; every element, attribute and enum value checked against Google's published XSD files. **Not run through Google's validator or on a watch** |
 | Swift package (`PanchangKit`: C bridge, models) | Compiles and passes `swift test` on macOS in CI |
-| iOS and watchOS apps, WidgetKit extension | **Written, not compiled.** CI builds only the Swift package, not the app targets |
+| iOS and watchOS apps, WidgetKit extension | Compile in CI (simulator build). **Not run on a device or simulator** |
 | Comparison with drikpanchang.com | **Not done.** See "What the benchmark is measured against" |
 
 ## Architecture
@@ -111,7 +111,7 @@ tests/             test_panchang.c, reference_data.h (frozen Swiss Ephemeris val
                    tools/ (reference generator, wide sweep), jni/, kotlin-host/
 tools/             panchang-cli
 ble-spec/          firmware decoder header, sample payloads
-docs/              OEM_BLE_SPEC.md, PRIVACY.md, images, store/ (icon artwork, store notes)
+docs/              OEM_BLE_SPEC.md, PRIVACY.md, RELEASING.md, images, store/ (icons, listing text)
 ios-watchos/       Swift sources, XcodeGen project.yml
 android-wearos/    Gradle project: core, mobile, wear, watchface
 Package.swift      SwiftPM manifest (at the root so it can compile core-c from source)
