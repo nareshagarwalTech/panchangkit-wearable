@@ -130,6 +130,17 @@ public struct PanchangDay: Equatable, Sendable {
     /// Phase and lit percentage of the disc at sunrise.
     public let moonPhase: MoonPhase
     public let moonIlluminationPercent: Int
+    /// Shaka era year; turns over at Chaitra Shukla 1 (Gudi Padwa / Ugadi).
+    public let shakaSamvat: Int
+    /// Vikram era year, Chaitradi reckoning (North India): turns over at Chaitra Shukla 1.
+    public let vikramSamvat: Int
+    /// Vikram era year, Kartikadi reckoning (Gujarat): turns over the day after Diwali.
+    public let vikramSamvatKartikadi: Int
+
+    /// The Vikram year as people using `language` usually count it.
+    public func vikramSamvat(for language: PanchangLanguage) -> Int {
+        language == .gujarati ? vikramSamvatKartikadi : vikramSamvat
+    }
 }
 
 /// A tithi that prevails over `start ..< end`.

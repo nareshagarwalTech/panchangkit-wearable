@@ -183,6 +183,38 @@ double panchang_moon_illumination(int64_t ts)
     return pk_moon_illumination((double)ts);
 }
 
+/*
+ * The lunar year opens with the new moon that starts Chaitra, which always
+ * falls between mid-March and mid-April. So outside March and April the
+ * Gregorian month alone says whether that has happened yet; inside them the
+ * lunar month does (Chaitra or Vaishakha = yes, Magha or Phalguna = no).
+ * An adhika Chaitra is counted as part of the new year.
+ */
+void panchang_samvat_years(int32_t gregorian_year, uint8_t gregorian_month, uint8_t amanta_masa_index,
+                           int32_t *shaka, int32_t *vikram_chaitradi, int32_t *vikram_kartikadi)
+{
+    bool new_year_begun;
+    int32_t s;
+    if (gregorian_month >= 5) {
+        new_year_begun = true;
+    } else if (gregorian_month <= 2) {
+        new_year_begun = false;
+    } else {
+        new_year_begun = amanta_masa_index <= 5;
+    }
+    s = gregorian_year - (new_year_begun ? 78 : 79);
+    if (shaka != NULL) {
+        *shaka = s;
+    }
+    if (vikram_chaitradi != NULL) {
+        *vikram_chaitradi = s + 135;
+    }
+    if (vikram_kartikadi != NULL) {
+        /* Kartika (index 7) to Phalguna: the Kartikadi year has caught up. */
+        *vikram_kartikadi = s + (amanta_masa_index >= 7 ? 135 : 134);
+    }
+}
+
 /* --------------------------------------------------------------- day API */
 
 /* Rahu Kalam: which eighth of the daytime (0-based) for Sunday..Saturday. */
@@ -272,6 +304,9 @@ int panchang_compute_day(const panchang_config_t *cfg, int64_t ts, panchang_day_
         out->masa_index = (uint8_t)((out->amanta_masa_index + 1) % 12);
     }
     out->solar_rashi = (uint8_t)((int)floor(pk_sun_sidereal(rise) / 30.0) % 12);
+
+    panchang_samvat_years(out->year, out->month, out->amanta_masa_index, &out->shaka_samvat,
+                          &out->vikram_samvat, &out->vikram_samvat_kartikadi);
 
     /* Moon phase at sunrise. */
     out->moon_phase = phase_from_elongation(pk_elongation(rise));

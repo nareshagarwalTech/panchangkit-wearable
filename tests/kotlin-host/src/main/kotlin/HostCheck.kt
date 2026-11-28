@@ -39,6 +39,8 @@ fun main() {
     check(abs(PanchangEngine.moonIllumination(Instant.parse("2025-03-06T16:32:00Z")) - 0.5) < 0.01, "first quarter is half lit")
 
     val diwali = PanchangEngine.computeDay(delhi, Instant.parse("2025-10-21T06:30:00Z"), ist)!!
+    check(diwali.shakaSamvat == 1947 && diwali.vikramSamvat == 2082 && diwali.vikramSamvatKartikadi == 2081, "Diwali 2025 era years")
+    check(diwali.vikramSamvatFor(PanchangLanguage.GU) == 2081 && diwali.vikramSamvatFor(PanchangLanguage.HI) == 2082, "Vikram year by language")
     check(diwali.isAmavasya && diwali.masa == 7 && diwali.amantaMasa == 6, "Diwali: Kartika (purnimanta) / Ashwin (amanta)")
     val amanta = PanchangEngine.computeDay(delhi.copy(tradition = Tradition.AMANTA), Instant.parse("2025-10-21T06:30:00Z"), ist)!!
     check(amanta.masa == 6, "tradition switch reaches the engine")

@@ -29,7 +29,7 @@ import java.time.format.DateTimeFormatter
  * what keeps this cheap enough for always-on display.
  *
  *   SHORT_TEXT    "S 11" / title "Ashadha"
- *   LONG_TEXT     "Shukla Ekadashi" / title "Ashadha - till 21:15"
+ *   LONG_TEXT     "Shukla Ekadashi" / title "Ashadha 2082 - till 21:15" (Vikram Samvat year)
  *   RANGED_VALUE  day within the fortnight, 0..15, with the same short text
  *
  * Every type also carries a monochromatic moon-phase icon (one of eight, chosen from the
@@ -62,13 +62,15 @@ class PanchangComplicationService : SuspendingTimelineComplicationDataSourceServ
         val mid = Instant.ofEpochSecond((span.start.epochSecond + span.end.epochSecond) / 2)
         val day = PanchangEngine.computeDay(config, mid)
         val masa = day?.let { PanchangEngine.masaName(lang, it.masa) }.orEmpty()
+        // "Ashadha 2082": month with its Vikram Samvat year (Kartikadi count for Gujarati).
+        val masaYear = day?.let { "$masa ${it.vikramSamvatFor(lang)}" }.orEmpty()
         val paksha = PanchangEngine.pakshaName(lang, span.paksha)
         val tithi = PanchangEngine.tithiName(lang, span.tithi)
         val until = HH_MM.withZone(ZoneId.systemDefault()).format(span.end) // zone read per request: it can change
 
         val short = "${paksha.firstGrapheme()} ${span.tithiInPaksha}"
         val long = "$paksha $tithi"
-        val spoken = PlainComplicationText.Builder("$masa, $long, ${span.moonPhase.label}, until $until").build()
+        val spoken = PlainComplicationText.Builder("$masaYear, $long, ${span.moonPhase.label}, until $until").build()
         val moon = MonochromaticImage.Builder(Icon.createWithResource(this, MOON_ICONS[span.moonPhase.ordinal])).build()
 
         return when (type) {
@@ -80,7 +82,7 @@ class PanchangComplicationService : SuspendingTimelineComplicationDataSourceServ
 
             ComplicationType.LONG_TEXT ->
                 LongTextComplicationData.Builder(text(long), spoken)
-                    .setTitle(text(if (masa.isEmpty()) "till $until" else "$masa · till $until"))
+                    .setTitle(text(if (masa.isEmpty()) "till $until" else "$masaYear · till $until"))
                     .setMonochromaticImage(moon)
                     .build()
 

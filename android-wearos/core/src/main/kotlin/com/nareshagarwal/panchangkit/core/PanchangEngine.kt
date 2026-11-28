@@ -80,7 +80,17 @@ data class PanchangDay(
     /** Phase and lit percentage of the disc at sunrise. */
     val moonPhase: MoonPhase,
     val moonIlluminationPct: Int,
+    /** Shaka era year; turns over at Chaitra Shukla 1 (Gudi Padwa / Ugadi). */
+    val shakaSamvat: Int,
+    /** Vikram era year, Chaitradi reckoning (North India): turns over at Chaitra Shukla 1. */
+    val vikramSamvat: Int,
+    /** Vikram era year, Kartikadi reckoning (Gujarat): turns over the day after Diwali. */
+    val vikramSamvatKartikadi: Int,
 ) {
+    /** The Vikram year as people using [language] usually count it. */
+    fun vikramSamvatFor(language: PanchangLanguage): Int =
+        if (language == PanchangLanguage.GU) vikramSamvatKartikadi else vikramSamvat
+
     val isEkadashi get() = flags and FLAG_EKADASHI != 0
     val isPradosh get() = flags and FLAG_PRADOSH != 0
     val isSankashti get() = flags and FLAG_SANKASHTI != 0
@@ -133,6 +143,7 @@ object PanchangEngine {
             isAdhikaMasa = v[22] != 0L, masaStartNewMoon = t(23), masaEndNewMoon = t(24),
             rahuStart = t(25), rahuEnd = t(26), flags = v[27].toInt(),
             moonPhase = MoonPhase.entries[v[28].toInt().coerceIn(0, 7)], moonIlluminationPct = v[29].toInt(),
+            shakaSamvat = v[30].toInt(), vikramSamvat = v[31].toInt(), vikramSamvatKartikadi = v[32].toInt(),
         )
     }
 

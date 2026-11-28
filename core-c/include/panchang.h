@@ -144,6 +144,14 @@ typedef struct {
     uint8_t moon_phase;            /* panchang_moon_phase_t          */
     uint8_t moon_illumination_pct; /* illuminated part of the disc, 0..100 */
 
+    /* Hindu era years at sunrise. All three turn over on a Shukla Pratipada:
+     *   shaka_samvat             at Chaitra S1 (Gudi Padwa / Ugadi) = Gregorian - 78
+     *   vikram_samvat            at Chaitra S1 (Chaitradi, North India) = Shaka + 135
+     *   vikram_samvat_kartikadi  at Kartika S1 (Gujarat, the day after Diwali) */
+    int32_t shaka_samvat;
+    int32_t vikram_samvat;
+    int32_t vikram_samvat_kartikadi;
+
     /* Rahu Kalam for the weekday. */
     int64_t rahu_start_ts;
     int64_t rahu_end_ts;
@@ -213,6 +221,12 @@ uint8_t panchang_moon_phase_at(int64_t ts);
  * so a timeline entry built per tithi can carry one icon. Purnima -> FULL,
  * Amavasya -> NEW, both Ashtamis -> the quarters. Out of range -> NEW. */
 uint8_t panchang_moon_phase_for_tithi(uint8_t tithi_index);
+
+/* Era years for a Gregorian year/month and the AMANTA lunar month in force.
+ * Pure calendar arithmetic, exposed so firmware and bindings share one rule.
+ * Any output pointer may be NULL. */
+void panchang_samvat_years(int32_t gregorian_year, uint8_t gregorian_month, uint8_t amanta_masa_index,
+                           int32_t *shaka, int32_t *vikram_chaitradi, int32_t *vikram_kartikadi);
 
 /* ------------------------------------------------------------ serializers */
 

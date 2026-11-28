@@ -36,7 +36,10 @@ public enum PanchangEngine {
             rahuKalam: DateInterval(start: instant(out.rahu_start_ts), end: instant(out.rahu_end_ts)),
             flags: VratFlags(rawValue: out.flags),
             moonPhase: MoonPhase(rawValue: Int(out.moon_phase)) ?? .new,
-            moonIlluminationPercent: Int(out.moon_illumination_pct)
+            moonIlluminationPercent: Int(out.moon_illumination_pct),
+            shakaSamvat: Int(out.shaka_samvat),
+            vikramSamvat: Int(out.vikram_samvat),
+            vikramSamvatKartikadi: Int(out.vikram_samvat_kartikadi)
         )
     }
 

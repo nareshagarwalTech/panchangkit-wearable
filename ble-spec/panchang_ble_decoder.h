@@ -70,6 +70,9 @@ typedef struct {
     uint16_t sunset_min;
     uint16_t rahu_start_min;  /* minutes after local midnight of the panchang day */
     uint16_t rahu_end_min;
+    uint16_t shaka_samvat;    /* Shaka era year, turns over at Chaitra Shukla 1   */
+    uint16_t vikram_samvat;   /* Vikram era, Chaitradi (North India) = Shaka + 135 */
+    uint16_t vikram_samvat_kartikadi; /* Vikram era, Kartikadi (Gujarat)          */
 } pkble_now_t;
 
 /* Validates magic, version, length and CRC. Call once when the payload arrives. */
@@ -227,6 +230,30 @@ int pkble_now(const uint8_t *p, uint32_t local_day, uint16_t minute_of_day, pkbl
     }
     out->nakshatra = (uint8_t)((d.nakshatra - 1u + steps) % 27u + 1u);
     out->masa = d.masa;
+
+    /* Era years from the RTC date and the lunar month; nothing is stored for
+     * them. The rule needs the Amanta month: a Purnimanta table names the
+     * dark fortnight one month ahead, except in an adhika month. */
+    {
+        /* Gregorian year and month of the panchang day (days since 1970). */
+        uint32_t z = start + idx + 719468u;
+        uint32_t era = z / 146097u;
+        uint32_t doe = z - era * 146097u;
+        uint32_t yoe = (doe - doe / 1460u + doe / 36524u - doe / 146096u) / 365u;
+        uint32_t doy = doe - (365u * yoe + yoe / 4u - yoe / 100u);
+        uint32_t mp = (5u * doy + 2u) / 153u;
+        uint32_t month = mp < 10u ? mp + 3u : mp - 9u;
+        uint32_t year = yoe + era * 400u + (month <= 2u ? 1u : 0u);
+        uint8_t amanta = d.masa;
+        uint8_t begun;
+        if ((p[14] & 0x01u) && d.tithi > 15u && !(d.flags & PKBLE_FLAG_ADHIKA)) {
+            amanta = (uint8_t)((d.masa + 11u) % 12u);
+        }
+        begun = (uint8_t)(month >= 5u || (month >= 3u && amanta <= 5u));
+        out->shaka_samvat = (uint16_t)(year - (begun ? 78u : 79u));
+        out->vikram_samvat = (uint16_t)(out->shaka_samvat + 135u);
+        out->vikram_samvat_kartikadi = (uint16_t)(out->shaka_samvat + (amanta >= 7u ? 135u : 134u));
+    }
     out->flags = d.flags;
     out->weekday = d.weekday;
     out->sunrise_min = civil.sunrise_min;

@@ -136,6 +136,20 @@ That gives tithis 14–17 as full, 29, 30, 1 and 2 as new, and both Ashtamis as 
 percentage is the mid-tithi value; against the engine's exact illumination it was never more
 than 6 points off in the test sweep.
 
+**Vikram and Shaka Samvat years** also need no stored field. Take the Gregorian year `Y` and
+month `M` of the panchang day and its Amanta month `a` (0 = Chaitra):
+
+```
+a      = masa                                   # Amanta table
+a      = (masa + 11) mod 12                     # Purnimanta table, tithi > 15, ADHIKA flag clear
+begun  = M ≥ 5  or  (M ≥ 3 and a ≤ 5)           # has this year's Chaitra Shukla 1 passed?
+shaka  = Y − (begun ? 78 : 79)
+vikram = shaka + 135                            # Chaitradi (North India)
+vikram_kartikadi = shaka + (a ≥ 7 ? 135 : 134)  # Gujarat: new year the day after Diwali
+```
+
+This works because Chaitra Shukla 1 always falls between mid-March and mid-April.
+
 **Gregorian date and year** come from the watch's own RTC. To cross-check, `start_day + idx`
 is the record's date as days since 1970-01-01.
 
@@ -155,7 +169,7 @@ so that the hours before today's sunrise are covered.
 
 `ble-spec/panchang_ble_decoder.h` implements all of the above in one header
 (`pkble_validate`, `pkble_day`, `pkble_now`). The test suite walks two 30-day payloads in
-7-minute steps and checks that this decoder names the same tithi, nakshatra and moon phase as
+7-minute steps and checks that this decoder names the same tithi, nakshatra, moon phase and era years as
 the full ephemeris engine at each of 12,237 instants.
 
 ## 4. Worked example

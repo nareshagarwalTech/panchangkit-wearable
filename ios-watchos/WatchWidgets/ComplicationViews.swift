@@ -50,9 +50,9 @@ struct PanchangComplicationView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Masa, plus the vrat when there is one: "Ashadha · Pradosh".
+    /// Masa with its Vikram Samvat year, plus the vrat when there is one: "Ashadha 2082 · Pradosh".
     private var headline: String {
-        let masa = entry.text.masa.isEmpty ? " " : entry.text.masa
+        let masa = entry.text.masaWithYear.isEmpty ? " " : entry.text.masaWithYear
         guard let tag = vratTag else { return masa }
         return "\(masa) · \(tag)"
     }

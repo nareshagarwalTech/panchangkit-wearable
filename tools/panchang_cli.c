@@ -81,6 +81,8 @@ int main(int argc, char **argv)
                cfg.longitude_deg, cfg.utc_offset_sec / 3600.0,
                cfg.tradition == PANCHANG_PURNIMANTA ? "purnimanta" : "amanta");
         printf("  Masa       %s%s\n", panchang_masa_name(lang, p.masa_index), p.is_adhika_masa ? " (Adhika)" : "");
+        printf("  Samvat     Vikram %d (Kartikadi %d), Shaka %d\n", (int)p.vikram_samvat,
+               (int)p.vikram_samvat_kartikadi, (int)p.shaka_samvat);
         printf("  Tithi      %s %s (%d)  until %s\n", panchang_paksha_name(lang, p.paksha),
                panchang_tithi_name(lang, p.tithi_index), p.tithi_index,
                clock_str(p.tithi_ends_at, cfg.utc_offset_sec, p.local_midnight_ts, b1));

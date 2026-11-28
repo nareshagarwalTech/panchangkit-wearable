@@ -24,6 +24,7 @@ struct WatchTodayView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(text.masa).font(.headline).foregroundStyle(.orange)
+                    if !text.samvat.isEmpty { Text(text.samvat).font(.footnote) }
                     Text(text.long).font(.title3)
                     Text("till \(span.end, format: .dateTime.hour().minute())")
                         .font(.footnote).foregroundStyle(.secondary)

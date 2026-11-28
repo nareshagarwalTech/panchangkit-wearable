@@ -190,6 +190,7 @@ private fun TodayCard(config: PanchangConfig) {
             )
             Text("$masa · until ${time.format(day.tithiEndsAt)}")
             Text(date.format(Instant.now()), style = MaterialTheme.typography.bodyMedium)
+            Text("Vikram Samvat ${day.vikramSamvatFor(lang)} · Shaka ${day.shakaSamvat}")
             Text("Moon: ${day.moonPhase.label}, ${day.moonIlluminationPct}% lit")
             Text("${PanchangEngine.nakshatraName(lang, day.nakshatra)} until ${time.format(day.nakshatraEndsAt)}")
             Text("Sunrise ${time.format(day.sunrise)} · Sunset ${time.format(day.sunset)}")

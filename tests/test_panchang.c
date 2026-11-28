@@ -350,6 +350,34 @@ static void test_calendar_facts(void)
     CHECK(!d.is_adhika_masa && d.masa_index == 2, "2026-06-25 is nija Jyeshtha, got %d adhika %d",
           d.masa_index, d.is_adhika_masa);
 
+    /* Era years. Gudi Padwa 2025 was 30 March: Shaka 1947 and Vikram 2082 begin. */
+    d = day_at(DELHI, PANCHANG_AMANTA, 2025, 3, 29);
+    CHECK(d.shaka_samvat == 1946 && d.vikram_samvat == 2081 && d.vikram_samvat_kartikadi == 2081,
+          "2025-03-29 (Phalguna Amavasya): %d / %d / %d", d.shaka_samvat, d.vikram_samvat, d.vikram_samvat_kartikadi);
+    d = day_at(DELHI, PANCHANG_AMANTA, 2025, 3, 30);
+    CHECK(d.tithi_index == 1 && d.masa_index == 0 && d.shaka_samvat == 1947 && d.vikram_samvat == 2082 &&
+              d.vikram_samvat_kartikadi == 2081,
+          "2025-03-30 (Chaitra S1): tithi %d, %d / %d / %d", d.tithi_index, d.shaka_samvat, d.vikram_samvat,
+          d.vikram_samvat_kartikadi);
+    d = day_at(DELHI, PANCHANG_PURNIMANTA, 2025, 3, 20); /* Chaitra Krishna in Purnimanta: still the old year */
+    CHECK(d.masa_index == 0 && d.shaka_samvat == 1946 && d.vikram_samvat == 2081,
+          "2025-03-20 purnimanta: masa %d, %d / %d", d.masa_index, d.shaka_samvat, d.vikram_samvat);
+    /* Gujarati new year 2082 was 22 October 2025, the day after Diwali. */
+    d = day_at(DELHI, PANCHANG_AMANTA, 2025, 10, 21);
+    CHECK(d.shaka_samvat == 1947 && d.vikram_samvat == 2082 && d.vikram_samvat_kartikadi == 2081,
+          "Diwali 2025: %d / %d / %d", d.shaka_samvat, d.vikram_samvat, d.vikram_samvat_kartikadi);
+    d = day_at(DELHI, PANCHANG_AMANTA, 2025, 10, 22);
+    CHECK(d.tithi_index == 1 && d.masa_index == 7 && d.vikram_samvat_kartikadi == 2082 && d.vikram_samvat == 2082,
+          "2025-10-22 (Kartika S1): tithi %d masa %d kartikadi %d", d.tithi_index, d.masa_index,
+          d.vikram_samvat_kartikadi);
+    d = day_at(DELHI, PANCHANG_AMANTA, 2026, 1, 15);
+    CHECK(d.shaka_samvat == 1947 && d.vikram_samvat == 2082 && d.vikram_samvat_kartikadi == 2082,
+          "2026-01-15: %d / %d / %d", d.shaka_samvat, d.vikram_samvat, d.vikram_samvat_kartikadi);
+    d = day_at(DELHI, PANCHANG_AMANTA, 2026, 3, 20); /* Gudi Padwa 2026 was 19 March */
+    CHECK(d.shaka_samvat == 1948 && d.vikram_samvat == 2083, "2026-03-20: %d / %d", d.shaka_samvat, d.vikram_samvat);
+    d = day_at(DELHI, PANCHANG_AMANTA, 2026, 3, 18);
+    CHECK(d.shaka_samvat == 1947 && d.vikram_samvat == 2082, "2026-03-18: %d / %d", d.shaka_samvat, d.vikram_samvat);
+
     /* Moon phase: the tithi fixes the octant. */
     CHECK(panchang_moon_phase_for_tithi(15) == PANCHANG_MOON_FULL &&
               panchang_moon_phase_for_tithi(30) == PANCHANG_MOON_NEW &&
@@ -401,7 +429,7 @@ static void test_invariants(void)
     panchang_config_t cfg = {28.6139, 77.2090, 19800, PANCHANG_AMANTA};
     int64_t start = utc(2025, 1, 1, 0, 0, 0) - 19800;
     panchang_day_t prev, cur;
-    int i, n_kshaya = 0, n_vriddhi = 0, n_adhika_days = 0, n_ekadashi = 0;
+    int i, n_kshaya = 0, n_vriddhi = 0, n_adhika_days = 0, n_ekadashi = 0, n_shaka_steps = 0, n_kartikadi_steps = 0;
 
     printf("[5] Invariants over 800 consecutive days (New Delhi)\n");
     panchang_compute_day(&cfg, start, &prev);
@@ -423,6 +451,21 @@ static void test_invariants(void)
               "day %d: tithi length %lld s", i, (long long)(cur.next_tithi_ends_at - cur.tithi_ends_at));
         CHECK(cur.masa_start_new_moon_ts <= cur.sunrise_ts && cur.sunrise_ts < cur.masa_end_new_moon_ts,
               "day %d: new moon bracket", i);
+        /* Era years: Shaka steps by exactly one, on Chaitra S1 only; Kartikadi on Kartika S1 only. */
+        CHECK(cur.vikram_samvat == cur.shaka_samvat + 135, "day %d: vikram = shaka + 135", i);
+        if (cur.shaka_samvat != prev.shaka_samvat) {
+            CHECK(cur.shaka_samvat == prev.shaka_samvat + 1 && cur.amanta_masa_index == 0 && cur.tithi_index <= 2 &&
+                      (cur.month == 3 || cur.month == 4),
+                  "day %d: Shaka changed %d -> %d in masa %d tithi %d", i, prev.shaka_samvat, cur.shaka_samvat,
+                  cur.amanta_masa_index, cur.tithi_index);
+            n_shaka_steps++;
+        }
+        if (cur.vikram_samvat_kartikadi != prev.vikram_samvat_kartikadi) {
+            CHECK(cur.vikram_samvat_kartikadi == prev.vikram_samvat_kartikadi + 1 && cur.amanta_masa_index == 7 &&
+                      cur.tithi_index <= 2,
+                  "day %d: Kartikadi changed in masa %d tithi %d", i, cur.amanta_masa_index, cur.tithi_index);
+            n_kartikadi_steps++;
+        }
         /* Phase octant never jumps, and brightness rises through Shukla and falls through Krishna. */
         CHECK(((cur.moon_phase - prev.moon_phase + 8) % 8) <= 1, "day %d: moon phase %d -> %d", i,
               prev.moon_phase, cur.moon_phase);
@@ -448,6 +491,8 @@ static void test_invariants(void)
     }
     printf("    kshaya days %d, vriddhi days %d, adhika days %d, ekadashi days %d\n", n_kshaya,
            n_vriddhi, n_adhika_days, n_ekadashi);
+    CHECK(n_shaka_steps == 2 && n_kartikadi_steps == 2, "two new years of each kind in 800 days (%d, %d)",
+          n_shaka_steps, n_kartikadi_steps);
     CHECK(n_kshaya > 15 && n_kshaya < 45, "kshaya frequency plausible (%d)", n_kshaya);
     CHECK(n_adhika_days >= 29 && n_adhika_days <= 31, "exactly one adhika month in 2025-26 (%d days)",
           n_adhika_days);
@@ -614,6 +659,10 @@ static void test_firmware_decoder(void)
                 panchang_compute_day(cfg, ts, &eng);
                 CHECK(now.masa == eng.masa_index && now.weekday == eng.weekday && now.flags == (eng.flags & 0xFF),
                       "cfg %d day %u: masa / weekday / flags", c, (unsigned)(m / 1440u));
+                CHECK(now.shaka_samvat == eng.shaka_samvat && now.vikram_samvat == eng.vikram_samvat &&
+                          now.vikram_samvat_kartikadi == eng.vikram_samvat_kartikadi,
+                      "cfg %d day %u: decoder era years %d/%d/%d", c, (unsigned)(m / 1440u), now.shaka_samvat,
+                      now.vikram_samvat, now.vikram_samvat_kartikadi);
                 CHECK(iabs64((eng.local_midnight_ts + (int64_t)now.rahu_start_min * 60) - eng.rahu_start_ts) <= 90 &&
                           iabs64((eng.local_midnight_ts + (int64_t)now.rahu_end_min * 60) - eng.rahu_end_ts) <= 90,
                       "cfg %d day %u: rahu kalam", c, (unsigned)(m / 1440u));

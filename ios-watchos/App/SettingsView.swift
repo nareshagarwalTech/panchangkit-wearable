@@ -96,6 +96,7 @@ private struct TodaySummary: View {
                     Text(text.long).font(.title3.weight(.semibold))
                     Text("\(text.masa) · till \(span.end, format: .dateTime.hour().minute())")
                         .foregroundStyle(.secondary)
+                    Text(text.samvat)
                     // Gregorian (solar calendar) date, year included.
                     Text(context.date, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).year())
                     Label("\(span.moonPhase.name), \(Int((PanchangEngine.moonIllumination(at: context.date) * 100).rounded()))% lit",

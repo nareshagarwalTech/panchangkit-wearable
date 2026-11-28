@@ -28,6 +28,9 @@ final class PanchangEngineTests: XCTestCase {
         amantaConfig.tradition = .amanta
         let amanta = try XCTUnwrap(PanchangEngine.day(for: diwali, config: amantaConfig, timeZone: ist))
         XCTAssertTrue(purnimanta.flags.contains(.amavasya))
+        XCTAssertEqual([purnimanta.shakaSamvat, purnimanta.vikramSamvat, purnimanta.vikramSamvatKartikadi], [1947, 2082, 2081])
+        XCTAssertEqual(purnimanta.vikramSamvat(for: .gujarati), 2081)
+        XCTAssertEqual(PanchangText(span: PanchangEngine.tithi(at: diwali), day: purnimanta, language: .english).masaWithYear, "Kartika 2082")
         XCTAssertEqual(purnimanta.masa, 7) // Kartika
         XCTAssertEqual(amanta.masa, 6)     // Ashwin
     }

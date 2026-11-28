@@ -10,7 +10,7 @@
 
 #include "panchang.h"
 
-#define PK_DAY_FIELDS 30
+#define PK_DAY_FIELDS 33
 
 static panchang_config_t make_config(jdouble lat, jdouble lon, jint utc_offset_sec, jint tradition)
 {
@@ -65,6 +65,9 @@ Java_com_nareshagarwal_panchangkit_core_PanchangNative_nativeComputeDay(
     v[27] = d.flags;
     v[28] = d.moon_phase;
     v[29] = d.moon_illumination_pct;
+    v[30] = d.shaka_samvat;
+    v[31] = d.vikram_samvat;
+    v[32] = d.vikram_samvat_kartikadi;
 
     out = (*env)->NewLongArray(env, PK_DAY_FIELDS);
     if (out != NULL) {
